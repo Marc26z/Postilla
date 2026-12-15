@@ -122,6 +122,12 @@ class RemoteSigner(
         return signEventViaIntent(eventJson, unsigned)
     }
 
+    /** No intent fallback: background work must never interrupt the user. */
+    internal suspend fun signEventSilently(kind: Int, content: String, tags: List<List<String>>): NostrEvent? {
+        val unsigned = NostrEvent.createUnsigned(pubkeyHex, kind, content, tags, System.currentTimeMillis() / 1000)
+        return tryContentResolverSign(unsigned.toJson(), unsigned)
+    }
+
     override suspend fun nip44Encrypt(plaintext: String, peerPubkeyHex: String): String {
         return tryContentResolver("NIP44_ENCRYPT", plaintext, peerPubkeyHex)
             ?: nip44ViaIntent("nip44_encrypt", plaintext, peerPubkeyHex)

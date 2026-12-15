@@ -17,13 +17,20 @@ enum class ImageOptimizationMode(val quality: Int?) {
 }
 
 internal object ImageOptimizationPolicy {
-    fun canDecode(w: Int, h: Int, available: Long, input: Int): Boolean {
-        if (w <= 0 || h <= 0) return false
+    fun canDecode(w: Int, h: Int, available: Long, input: Int, lossless: Boolean = false): Boolean {
+        if (w !in 1..16383 || h !in 1..16383 || input < 0) return false
         val pixels = w.toLong() * h.toLong()
-        return pixels <= 12_600_000L && pixels * 12 + input * 3L + 24L * 1024 * 1024 <= available
+        // The lossless comparison keeps a second full-size bitmap. Lossy encoding does not.
+        val bitmapBudget = if (lossless) 10L else 6L
+        return pixels <= 50_000_000L &&
+            pixels * bitmapBudget + input * 3L + 32L * 1024 * 1024 <= available
     }
     fun smaller(original: Int, candidate: Int) = candidate in 1 until original
 }
+
+enum class ImageOptimizationStatus { ORIGINAL, CONVERTED, NOT_SMALLER, UNSUPPORTED, MEMORY_LIMIT, FAILED }
+
+data class ImageOptimizationOutcome(val result: MediaCompressor.Result, val status: ImageOptimizationStatus)
 
 object ImageOptimizer {
     const val MAX_PREVIEW_BYTES = 24 * 1024 * 1024
@@ -40,43 +47,61 @@ object ImageOptimizer {
         }
     }
     suspend fun optimize(bytes: ByteArray, mime: String, ext: String, mode: ImageOptimizationMode): MediaCompressor.Result =
+        optimizeDetailed(bytes, mime, ext, mode).result
+
+    suspend fun optimizeDetailed(bytes: ByteArray, mime: String, ext: String, mode: ImageOptimizationMode): ImageOptimizationOutcome =
         withContext(Dispatchers.Default) { lock.withLock { encode(bytes, mime, ext, mode) } }
 
-    private fun encode(bytes: ByteArray, mime: String, ext: String, mode: ImageOptimizationMode): MediaCompressor.Result {
+    private class MemoryLimit : Exception()
+    private class UnsupportedImage : Exception()
+
+    private fun encode(bytes: ByteArray, mime: String, ext: String, mode: ImageOptimizationMode): ImageOptimizationOutcome {
         val original = MediaCompressor.Result(bytes, mime, ext)
-        if (mode == ImageOptimizationMode.ORIGINAL || Build.VERSION.SDK_INT < 30 ||
-            bytes.size > MAX_PREVIEW_BYTES || mime !in setOf("image/jpeg", "image/png")) return original
-        if (mime == "image/png" && !safePng(bytes)) return original
+        fun keep(status: ImageOptimizationStatus) = ImageOptimizationOutcome(original, status)
+        if (mode == ImageOptimizationMode.ORIGINAL) return keep(ImageOptimizationStatus.ORIGINAL)
+        if (Build.VERSION.SDK_INT < 30 || mime !in setOf("image/jpeg", "image/png", "image/webp", "image/heic", "image/heif"))
+            return keep(ImageOptimizationStatus.UNSUPPORTED)
+        if (bytes.size > MAX_PREVIEW_BYTES) return keep(ImageOptimizationStatus.MEMORY_LIMIT)
+        if (mime == "image/png" && !safePng(bytes)) return keep(ImageOptimizationStatus.UNSUPPORTED)
         var source: Bitmap? = null
         var decoded: Bitmap? = null
         try {
             val runtime = Runtime.getRuntime()
             val available = runtime.maxMemory() - (runtime.totalMemory() - runtime.freeMemory())
             val bitmap = ImageDecoder.decodeBitmap(ImageDecoder.createSource(ByteBuffer.wrap(bytes))) { decoder, info, _ ->
-                require(!info.isAnimated && info.colorSpace?.isSrgb == true)
-                require(ImageOptimizationPolicy.canDecode(info.size.width, info.size.height, available, bytes.size))
+                if (info.isAnimated || info.colorSpace?.isSrgb == false) throw UnsupportedImage()
+                if (!ImageOptimizationPolicy.canDecode(info.size.width, info.size.height, available, bytes.size,
+                        mode == ImageOptimizationMode.LOSSLESS)) throw MemoryLimit()
                 decoder.allocator = ImageDecoder.ALLOCATOR_SOFTWARE
+                decoder.isMutableRequired = true
             }
             source = bitmap
             // Preserve alpha and unusual color representations verbatim.
-            if (bitmap.hasAlpha() || bitmap.config != Bitmap.Config.ARGB_8888) return original
+            if (bitmap.colorSpace?.isSrgb != true || bitmap.config != Bitmap.Config.ARGB_8888 ||
+                (bitmap.hasAlpha() && mode != ImageOptimizationMode.LOSSLESS)) return keep(ImageOptimizationStatus.UNSUPPORTED)
             val out = ByteArrayOutputStream()
             val format = if (mode == ImageOptimizationMode.LOSSLESS) Bitmap.CompressFormat.WEBP_LOSSLESS else Bitmap.CompressFormat.WEBP_LOSSY
-            if (!bitmap.compress(format, requireNotNull(mode.quality), out)) return original
-            if (!ImageOptimizationPolicy.smaller(bytes.size, out.size())) return original
+            if (!bitmap.compress(format, requireNotNull(mode.quality), out)) return keep(ImageOptimizationStatus.FAILED)
+            if (!ImageOptimizationPolicy.smaller(bytes.size, out.size())) return keep(ImageOptimizationStatus.NOT_SMALLER)
             val encoded = out.toByteArray()
             if (mode == ImageOptimizationMode.LOSSLESS) {
                 val check = ImageDecoder.decodeBitmap(ImageDecoder.createSource(ByteBuffer.wrap(encoded))) { decoder, _, _ ->
                     decoder.allocator = ImageDecoder.ALLOCATOR_SOFTWARE
                 }
                 decoded = check
-                if (!bitmap.sameAs(check)) return original
+                if (!bitmap.sameAs(check)) return keep(ImageOptimizationStatus.UNSUPPORTED)
             }
-            return MediaCompressor.Result(encoded, "image/webp", "webp")
+            return ImageOptimizationOutcome(MediaCompressor.Result(encoded, "image/webp", "webp"), ImageOptimizationStatus.CONVERTED)
         } catch (cancelled: CancellationException) {
             throw cancelled
+        } catch (_: MemoryLimit) {
+            return keep(ImageOptimizationStatus.MEMORY_LIMIT)
+        } catch (_: UnsupportedImage) {
+            return keep(ImageOptimizationStatus.UNSUPPORTED)
+        } catch (_: OutOfMemoryError) {
+            return keep(ImageOptimizationStatus.MEMORY_LIMIT)
         } catch (_: Exception) {
-            return original
+            return keep(ImageOptimizationStatus.FAILED)
         } finally {
             decoded?.recycle()
             source?.recycle()

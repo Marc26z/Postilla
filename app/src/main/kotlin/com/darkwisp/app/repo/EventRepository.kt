@@ -1527,13 +1527,15 @@ class EventRepository(val profileRepo: ProfileRepository? = null, val muteRepo: 
         if (muteRepo?.isBlocked(author) == true) return null
         var best: NostrEvent? = null
         for (event in eventCache.values) {
-            if (!isVisible(event)) continue
+            // Match the cheap coordinate first; visibility checks may consult
+            // local moderation state and are unnecessary for unrelated events.
             if (Nip99.isMarketplaceKind(kind)) {
                 if (!matchesAddressableEventCoordinate(event, kind, author, dTag)) continue
             } else {
                 if (event.kind != kind || event.pubkey != author) continue
                 if (event.tags.none { it.size >= 2 && it[0] == "d" && it[1] == dTag }) continue
             }
+            if (!isVisible(event)) continue
             val current = best
             if (current == null || Nip01EventOrder.isNewer(event, current)) {
                 best = event

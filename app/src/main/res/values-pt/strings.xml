@@ -1579,4 +1579,10 @@
     <string name="image_opt_explanation">Mesma resolução. O ficheiro original permanece intacto. Uma escolha para todas as imagens. A conversão pode remover metadados; resultados maiores ou incompatíveis mantêm o original.</string>
     <string name="image_opt_upload">Enviar para Blossom</string>
     <string name="image_opt_too_large">A imagem excede o limite de 64 MB.</string>
+    <string name="image_opt_actual_format">Formato real: %1$s</string>
+    <string name="image_opt_not_smaller">Original mantido: WebP não seria menor.</string>
+    <string name="image_opt_memory_limit">Original mantido: limites seguros de memória ou tamanho excedidos.</string>
+    <string name="image_opt_unsupported">Original mantido: formato, animação, transparência ou perfil de cor sem conversão segura.</string>
+    <string name="image_opt_failed">Original mantido: falha na conversão.</string>
+    <string name="image_opt_feed_retry">Recarregar feed</string>
 </resources>

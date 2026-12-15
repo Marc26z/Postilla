@@ -1578,4 +1578,10 @@
     <string name="image_opt_explanation">保留分辨率，原始文件不变。选择适用于所有选中的图片。转换可能移除元数据；结果更大或不支持时保留原图。</string>
     <string name="image_opt_upload">上传至 Blossom</string>
     <string name="image_opt_too_large">图片超过 64 MB 的上传上限。</string>
+    <string name="image_opt_actual_format">实际格式：%1$s</string>
+    <string name="image_opt_not_smaller">保留原图：WebP 不会更小。</string>
+    <string name="image_opt_memory_limit">保留原图：超出安全的内存或尺寸限制。</string>
+    <string name="image_opt_unsupported">保留原图：格式、动画、透明度或色彩配置文件无法安全转换。</string>
+    <string name="image_opt_failed">保留原图：转换失败。</string>
+    <string name="image_opt_feed_retry">重新加载动态</string>
 </resources>

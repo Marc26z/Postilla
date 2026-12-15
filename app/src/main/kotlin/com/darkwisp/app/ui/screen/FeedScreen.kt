@@ -188,6 +188,10 @@ import com.darkwisp.app.nostr.ProfileData
 import com.darkwisp.app.repo.AccountInfo
 import com.darkwisp.app.ui.component.FollowButton
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import kotlinx.coroutines.flow.conflate
+import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.distinctUntilChanged
@@ -428,7 +432,6 @@ fun FeedScreen(
     val watchlistEventIds = remember(marketplaceWatchlist) {
         marketplaceWatchlist?.eventIds.orEmpty()
     }
-    val watchlistCacheVersion by viewModel.eventRepo.eventCacheVersion.collectAsState()
     val emptyWatchlistPriceChanges = remember {
         mutableStateOf<Map<String, com.darkwisp.app.repo.MarketplaceWatchlistPriceTracker.PriceChange>>(emptyMap())
     }
@@ -445,18 +448,27 @@ fun FeedScreen(
             }
         }
     }
-    LaunchedEffect(watchlistCoordinates, watchlistEventIds, watchlistCacheVersion) {
-        watchlistCoordinates.forEach { address ->
-            val parts = address.split(":", limit = 3)
-            if (parts.size == 3) {
-                val kind = parts[0].toIntOrNull() ?: return@forEach
-                viewModel.eventRepo.findAddressableEvent(kind, parts[1], parts[2])?.let {
-                    marketplaceWatchlistPriceTracker?.inspect(it)
+    // The cache version changes frequently. Do not subscribe the entire screen
+    // to it or perform a full cache scan for every incoming relay event.
+    LaunchedEffect(watchlistCoordinates, watchlistEventIds, marketplaceWatchlistPriceTracker, userPubkey) {
+        val tracker = marketplaceWatchlistPriceTracker ?: return@LaunchedEffect
+        if (watchlistCoordinates.isEmpty() && watchlistEventIds.isEmpty()) return@LaunchedEffect
+        viewModel.eventRepo.eventCacheVersion.conflate().collect {
+            withContext(Dispatchers.IO) {
+                watchlistCoordinates.forEach { address ->
+                    if (viewModel.accountSwitching.value || viewModel.getUserPubkey() != userPubkey) return@withContext
+                    val parts = address.split(":", limit = 3)
+                    if (parts.size == 3) {
+                        val kind = parts[0].toIntOrNull() ?: return@forEach
+                        viewModel.eventRepo.findAddressableEvent(kind, parts[1], parts[2])?.let(tracker::inspect)
+                    }
+                }
+                watchlistEventIds.forEach { id ->
+                    if (viewModel.accountSwitching.value || viewModel.getUserPubkey() != userPubkey) return@withContext
+                    viewModel.eventRepo.getEvent(id)?.let(tracker::inspect)
                 }
             }
-        }
-        watchlistEventIds.forEach { id ->
-            viewModel.eventRepo.getEvent(id)?.let { marketplaceWatchlistPriceTracker?.inspect(it) }
+            delay(500)
         }
     }
     val marketplaceWatchlistCount = watchlistCoordinates.size + watchlistEventIds.size
@@ -481,6 +493,22 @@ fun FeedScreen(
     val scope = rememberCoroutineScope()
     var settingsExpanded by rememberSaveable { mutableStateOf(false) }
     val lifecycleOwner = LocalLifecycleOwner.current
+    // A restored destination can resume with an empty repository after a relay
+    // transition. Do not reset the selected tab or display another account's cache.
+    val latestFeedEmpty by rememberUpdatedState(visibleFeed.isEmpty() && !sectionOnlyFilter)
+    DisposableEffect(lifecycleOwner, viewModel) {
+        val observer = LifecycleEventObserver { _, event ->
+            if (event == Lifecycle.Event.ON_RESUME && latestFeedEmpty) viewModel.recoverEmptyFeed()
+        }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
+    }
+    LaunchedEffect(visibleFeed.isEmpty(), feedType, contentFilter) {
+        if (visibleFeed.isEmpty() && !sectionOnlyFilter) {
+            delay(1500)
+            viewModel.recoverEmptyFeed()
+        }
+    }
     // Drawer destinations are real navigation destinations: close the drawer
     // and keep it closed while the user visits settings and their sub-pages.
     val closeSettingsDrawerForNavigation = {
@@ -1608,10 +1636,13 @@ fun FeedScreen(
                                 )
                             }
                             else -> {
-                                Text(
-                                    stringResource(R.string.postilla_feed_no_posts),
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                                )
+                                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                                    Text(stringResource(R.string.postilla_feed_no_posts), color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                    Spacer(Modifier.height(12.dp))
+                                    Button(onClick = { viewModel.refreshFeed(); viewModel.refreshStories() }) {
+                                        Text(stringResource(R.string.image_opt_feed_retry))
+                                    }
+                                }
                             }
                         }
                     }

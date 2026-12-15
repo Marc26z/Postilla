@@ -245,10 +245,10 @@ fun ComposeScreen(
         } else if (uris.isNotEmpty()) viewModel.uploadMedia(uris, context.contentResolver, signer)
     }
     if (pendingImages.isNotEmpty()) {
-        ImageOptimizationDialog(pendingImages, { pendingImages = emptyList() }) { mode ->
+        ImageOptimizationDialog(pendingImages, { pendingImages = emptyList() }) { mode, prepared ->
             val selected = pendingImages
             pendingImages = emptyList()
-            viewModel.uploadMedia(selected, context.contentResolver, signer, mode)
+            viewModel.uploadMedia(selected, context.contentResolver, signer, mode, prepared)
         }
     }
     val replaceVideoPickerLauncher = rememberLauncherForActivityResult(

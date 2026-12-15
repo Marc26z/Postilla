@@ -1631,4 +1631,10 @@
     <string name="image_opt_explanation">Gleiche Auflösung. Die Originaldatei bleibt erhalten. Eine Auswahl für alle Bilder. Metadaten können entfallen; größere oder nicht unterstützte Ergebnisse bleiben unverändert.</string>
     <string name="image_opt_upload">Zu Blossom hochladen</string>
     <string name="image_opt_too_large">Das Bild überschreitet das Uploadlimit von 64 MB.</string>
+    <string name="image_opt_actual_format">Tatsächliches Format: %1$s</string>
+    <string name="image_opt_not_smaller">Original beibehalten: WebP wäre nicht kleiner.</string>
+    <string name="image_opt_memory_limit">Original beibehalten: sichere Speicher- oder Größenlimits überschritten.</string>
+    <string name="image_opt_unsupported">Original beibehalten: Format, Animation, Transparenz oder Farbprofil nicht sicher konvertierbar.</string>
+    <string name="image_opt_failed">Original beibehalten: Konvertierung fehlgeschlagen.</string>
+    <string name="image_opt_feed_retry">Feed erneut laden</string>
 </resources>

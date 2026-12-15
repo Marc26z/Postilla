@@ -17,6 +17,12 @@ import com.darkwisp.app.nostr.NostrEvent
 import com.darkwisp.app.nostr.NostrSigner
 import com.darkwisp.app.relay.ConnectivityFlow
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
+import com.darkwisp.app.nostr.RemoteSigner
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.withContext
@@ -62,7 +68,6 @@ class BlossomRepository(
     private var currentPrefsName: String = prefsNameOverride ?: prefsName(pubkeyHex)
     private var prefs: SharedPreferences =
         context.getSharedPreferences(currentPrefsName, Context.MODE_PRIVATE)
-    private val pendingMirrorLock = Any()
     private val json = Json { ignoreUnknownKeys = true }
     private val _pendingMirrors = MutableStateFlow(loadPendingMirrors())
     val pendingMirrors: StateFlow<List<BlossomPendingMirror>> = _pendingMirrors
@@ -148,7 +153,7 @@ class BlossomRepository(
     }
 
     private fun loadAutomaticMirroringEnabled(): Boolean =
-        prefs.getBoolean("blossom_auto_mirroring_v1", true)
+        prefs.getBoolean("blossom_auto_mirroring_v1", false)
 
     fun setAutomaticMirroringEnabled(enabled: Boolean) {
         prefs.edit().putBoolean("blossom_auto_mirroring_v1", enabled).apply()
@@ -248,7 +253,7 @@ class BlossomRepository(
                     fileName = fileName ?: "${sha256Hex.take(16)}.$ext"
                 )
                 try {
-                    replicateUploadedBlob(uploadedUrl, serverList, signer)
+                    replicateUploadedBlob(uploadedUrl, serverList, signer, approvedHash = sha256Hex, approvedAuth = uploadAuthHeader)
                 } catch (cancelled: kotlinx.coroutines.CancellationException) {
                     throw cancelled
                 } catch (error: Exception) {
@@ -360,7 +365,7 @@ class BlossomRepository(
                 val url = uploadToServerRaw(server, body, authHeader)
                 invalidateMediaAvailability(url)
                 try {
-                    replicateUploadedBlob(url, serverList, signer)
+                    replicateUploadedBlob(url, serverList, signer, approvedHash = sha256Hex, approvedAuth = authHeader)
                 } catch (cancelled: kotlinx.coroutines.CancellationException) {
                     throw cancelled
                 } catch (error: Exception) {
@@ -458,7 +463,7 @@ class BlossomRepository(
                     fileName = displayName ?: file.name
                 )
                 try {
-                    replicateUploadedBlob(uploadedUrl, serverList, signer)
+                    replicateUploadedBlob(uploadedUrl, serverList, signer, approvedHash = sha256Hex, approvedAuth = authHeader)
                 } catch (cancelled: kotlinx.coroutines.CancellationException) {
                     throw cancelled
                 } catch (error: Exception) {
@@ -543,96 +548,89 @@ class BlossomRepository(
     private fun supportsMirroring(server: String): Boolean =
         normalizeMirrorServer(server) != null
 
+    /**
+     * Persist replicas before returning the primary upload. Never drain the queue
+     * or wait for another server in the automatic upload path.
+     */
     private suspend fun replicateUploadedBlob(
         sourceUrl: String,
         configuredServers: List<String>,
         signer: NostrSigner?,
-        force: Boolean = false
+        force: Boolean = false,
+        approvedHash: String? = null,
+        approvedAuth: String? = null
     ) {
-        if (!force && !_automaticMirroringEnabled.value) return
+        if (!force && !loadAutomaticMirroringEnabled()) return
         val hash = Blossom.extractSha256FromUrl(sourceUrl) ?: return
         val source = sourceUrl.toHttpUrlOrNull() ?: return
+        if (!source.isHttps || source.username.isNotEmpty() || source.password.isNotEmpty() ||
+            com.darkwisp.app.nostr.Stories.isLocalOrPrivateHost(source.host)) return
+        val pubkey = signer?.pubkeyHex ?: keyRepo.getPubkeyHex() ?: return
+        if (keyRepo.getPubkeyHex() != pubkey) return
+        val namespace = currentPrefsName
         val destinations = (configuredServers + Blossom.DEFAULT_SERVER)
             .mapNotNull(::normalizeMirrorServer)
             .distinctBy { normalized ->
                 normalized.toHttpUrlOrNull()?.let { "${it.host}:${it.port}" } ?: normalized
             }
-            .filter(::supportsMirroring)
             .filter { destination ->
                 destination.toHttpUrlOrNull()?.let { it.host != source.host || it.port != source.port } == true
             }
-
-        val pubkey = signer?.pubkeyHex ?: keyRepo.getPubkeyHex()
-        if (!ConnectivityFlow.isWifiConnected(context.applicationContext)) {
-            // Preserve the queue; WorkManager will resume these copies only on Wi-Fi/unmetered.
-            destinations.forEach { enqueuePendingMirror(BlossomPendingMirror(hash, sourceUrl, it)) }
-            if (pubkey != null && keyRepo.getPubkeyHex() == pubkey && keyRepo.getKeypair() != null &&
-                loadPendingMirrors().isNotEmpty()
-            ) scheduleMirrorWorker(pubkey)
+        val items = destinations.map { BlossomPendingMirror(hash, sourceUrl, it) }
+        synchronized(pendingMirrorLock) {
+            if (currentPrefsName != namespace || keyRepo.getPubkeyHex() != pubkey) return
+            savePendingMirrors(loadPendingMirrors() + items)
+        }
+        if (force) {
+            // Explicit manual request: only this blob, never unrelated old uploads.
+            for (item in items) {
+                val auth = if (signer != null) Blossom.createUploadAuth(signer, hash)
+                else keyRepo.getKeypair()?.let { Blossom.createUploadAuth(it.privkey, it.pubkey, hash) }
+                if (auth != null) mirrorPending(item, auth, pubkey, namespace, automatic = false)
+            }
             return
         }
 
-        // Foreground uploads can also drain jobs left by a remote signer or by a
-        // previous interrupted session. Credentials are generated just-in-time.
-        for (pending in loadPendingMirrors()) {
-            if (!supportsMirroring(pending.destinationServer)) {
-                removePendingMirror(pending)
-                continue
-            }
-            val pendingAuth = try {
-                if (signer != null) Blossom.createUploadAuth(signer, pending.sha256Hex)
-                else {
-                    val keypair = keyRepo.getKeypair()
-                    if (keypair == null) null
-                    else Blossom.createUploadAuth(keypair.privkey, keypair.pubkey, pending.sha256Hex)
-                }
-            } catch (cancelled: kotlinx.coroutines.CancellationException) {
-                throw cancelled
-            } catch (error: Exception) {
-                Log.w("BlossomRepository", "Could not authorize queued mirror to ${pending.destinationServer}", error)
-                null
-            }
-            if (pendingAuth != null && mirrorToServer(
-                    pending.destinationServer,
-                    pending.sha256Hex,
-                    pending.sourceUrl,
-                    pendingAuth
-                )
-            ) {
-                removePendingMirror(pending)
-            }
-        }
-
-        for (destination in destinations) {
-            val auth = try {
-                if (signer != null) Blossom.createUploadAuth(signer, hash)
-                else {
-                    val keypair = keyRepo.getKeypair() ?: null
-                    if (keypair == null) null
-                    else Blossom.createUploadAuth(keypair.privkey, keypair.pubkey, hash)
-                }
-            } catch (cancelled: kotlinx.coroutines.CancellationException) {
-                throw cancelled
-            } catch (error: Exception) {
-                Log.w("BlossomRepository", "Could not authorize mirror to $destination", error)
-                null
-            }
-
-            val pending = BlossomPendingMirror(hash, sourceUrl, destination)
-            val success = auth?.let { mirrorToServer(destination, hash, sourceUrl, it) } ?: false
-            if (success) {
-                removePendingMirror(pending)
-            } else {
-                enqueuePendingMirror(pending)
-                Log.w("BlossomRepository", "Mirror queued for $destination hash=$hash")
-            }
-        }
-
-        if (pubkey != null && keyRepo.getPubkeyHex() == pubkey && keyRepo.getKeypair() != null &&
-            loadPendingMirrors().isNotEmpty()
-        ) {
+        if (items.isEmpty()) return
+        if (keyRepo.getKeypair() != null) {
             scheduleMirrorWorker(pubkey)
+            return
         }
+        // NIP-55: the primary upload already authorized this exact hash, or the
+        // user has granted silent SIGN_EVENT access. Never launch signer UI from
+        // a background job, and never persist an authorization header.
+        if (signer !is RemoteSigner || !ConnectivityFlow.isWifiConnected(context.applicationContext)) return
+        val reusableAuth = approvedAuth?.takeIf { approvedHash == hash }
+        mirrorScope.launch {
+            try {
+                if (!mirrorAccountActive(pubkey, namespace) || !loadAutomaticMirroringEnabled()) return@launch
+                val auth = reusableAuth ?: Blossom.createUploadAuthSilently(signer, hash) ?: return@launch
+                for (item in items) {
+                    if (!mirrorAccountActive(pubkey, namespace) || !loadAutomaticMirroringEnabled()) break
+                    mirrorPending(item, auth, pubkey, namespace, automatic = true)
+                }
+            } catch (cancelled: kotlinx.coroutines.CancellationException) {
+                throw cancelled
+            } catch (_: Exception) {
+                // Keep the durable queue for an explicit retry in Media Center.
+            }
+        }
+    }
+
+    private fun mirrorAccountActive(pubkey: String, namespace: String): Boolean =
+        currentPrefsName == namespace && keyRepo.getPubkeyHex() == pubkey
+
+    private suspend fun mirrorPending(
+        item: BlossomPendingMirror, auth: String, pubkey: String, namespace: String, automatic: Boolean
+    ): Boolean = mirrorTransferLock.withLock {
+        if (!mirrorAccountActive(pubkey, namespace) ||
+            (automatic && !loadAutomaticMirroringEnabled()) ||
+            !ConnectivityFlow.isWifiConnected(context.applicationContext) ||
+            loadPendingMirrors().none { it.sha256Hex == item.sha256Hex && it.destinationServer == item.destinationServer }
+        ) return@withLock false
+        val success = mirrorToServer(item.destinationServer, item.sha256Hex, item.sourceUrl, auth)
+        if (success && mirrorAccountActive(pubkey, namespace)) removePendingMirror(item)
+        success
     }
 
     private suspend fun mirrorToServer(
@@ -776,7 +774,10 @@ class BlossomRepository(
         if (!ConnectivityFlow.isWifiConnected(context.applicationContext)) {
             throw IllegalStateException(context.getString(R.string.blossom_media_wifi_required))
         }
+        val pubkey = signer?.pubkeyHex ?: keyRepo.getPubkeyHex() ?: return@withContext loadPendingMirrors().size
+        val namespace = currentPrefsName
         for (item in loadPendingMirrors()) {
+            if (!mirrorAccountActive(pubkey, namespace)) break
             if (!supportsMirroring(item.destinationServer)) {
                 removePendingMirror(item)
                 continue
@@ -794,9 +795,7 @@ class BlossomRepository(
                 Log.w("BlossomRepository", "Could not authorize manual mirror retry", error)
                 null
             }
-            if (auth != null && mirrorToServer(item.destinationServer, item.sha256Hex, item.sourceUrl, auth)) {
-                removePendingMirror(item)
-            }
+            if (auth != null) mirrorPending(item, auth, pubkey, namespace, automatic = false)
         }
         loadPendingMirrors().size
     }
@@ -806,16 +805,16 @@ class BlossomRepository(
         if (!_automaticMirroringEnabled.value) return@withContext false
         if (keyRepo.getPubkeyHex() != pubkey) return@withContext false
         val keypair = keyRepo.getKeypair() ?: return@withContext false
+        val namespace = currentPrefsName
         val pending = loadPendingMirrors()
         for (item in pending) {
+            if (!mirrorAccountActive(pubkey, namespace) || !loadAutomaticMirroringEnabled()) break
             if (!supportsMirroring(item.destinationServer)) {
                 removePendingMirror(item)
                 continue
             }
             val auth = Blossom.createUploadAuth(keypair.privkey, keypair.pubkey, item.sha256Hex)
-            if (mirrorToServer(item.destinationServer, item.sha256Hex, item.sourceUrl, auth)) {
-                removePendingMirror(item)
-            }
+            mirrorPending(item, auth, pubkey, namespace, automatic = true)
         }
         loadPendingMirrors().isNotEmpty()
     }
@@ -872,8 +871,9 @@ class BlossomRepository(
         media: BlossomUploadedMedia,
         signer: NostrSigner? = null
     ): Boolean = withContext(Dispatchers.IO) {
+        mirrorTransferLock.withLock {
         val hash = media.sha256Hex.lowercase()
-        if (!Regex("^[0-9a-f]{64}$").matches(hash)) return@withContext false
+        if (!Regex("^[0-9a-f]{64}$").matches(hash)) return@withLock false
         val sourceHost = media.url.toHttpUrlOrNull()?.host
         val candidates = (loadServers() + Blossom.DEFAULT_SERVER + listOfNotNull(sourceHost?.let { "https://$it" }))
             .mapNotNull(::normalizeMirrorServer)
@@ -893,9 +893,14 @@ class BlossomRepository(
             }
         }
         allRemoved
+        }
     }
 
     companion object {
+        // Shared by UI repositories and WorkManager instances in this process.
+        private val pendingMirrorLock = Any()
+        private val mirrorTransferLock = Mutex()
+        private val mirrorScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
         private fun prefsName(pubkeyHex: String?): String =
             if (pubkeyHex != null) "wisp_prefs_$pubkeyHex" else "wisp_prefs"

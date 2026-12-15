@@ -1577,4 +1577,10 @@
     <string name="image_opt_explanation">Dezelfde resolutie. Het oorspronkelijke bestand blijft intact. Eén keuze voor alle afbeeldingen. Metadata kunnen verdwijnen; grotere of niet-ondersteunde resultaten blijven origineel.</string>
     <string name="image_opt_upload">Uploaden naar Blossom</string>
     <string name="image_opt_too_large">De afbeelding overschrijdt de uploadlimiet van 64 MB.</string>
+    <string name="image_opt_actual_format">Werkelijk formaat: %1$s</string>
+    <string name="image_opt_not_smaller">Origineel behouden: WebP zou niet kleiner zijn.</string>
+    <string name="image_opt_memory_limit">Origineel behouden: veilige geheugen- of groottelimiet overschreden.</string>
+    <string name="image_opt_unsupported">Origineel behouden: formaat, animatie, transparantie of kleurprofiel kan niet veilig worden geconverteerd.</string>
+    <string name="image_opt_failed">Origineel behouden: conversie mislukt.</string>
+    <string name="image_opt_feed_retry">Feed opnieuw laden</string>
 </resources>

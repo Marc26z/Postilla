@@ -638,6 +638,9 @@ class FeedViewModel(app: Application) : AndroidViewModel(app) {
     fun setFeedType(type: FeedType) = feedSub.setFeedType(type)
     fun setSelectedRelay(url: String) = feedSub.setSelectedRelay(url)
     fun refreshFeed() = feedSub.refreshFeed()
+    fun recoverEmptyFeed() {
+        if (!accountSwitching.value) feedSub.recoverEmptyFeed()
+    }
     fun retryRelayFeed() = feedSub.retryRelayFeed()
     fun loadMore() = feedSub.loadMore()
     fun onVisibleRangeChanged(first: Int, last: Int) = feedSub.onViewportChanged(first, last)

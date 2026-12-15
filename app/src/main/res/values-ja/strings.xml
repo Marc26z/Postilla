@@ -1630,4 +1630,10 @@
     <string name="image_opt_explanation">解像度は維持され、元のファイルは変更されません。選択した全画像に適用します。メタデータが削除される場合があります。非対応または大きくなる画像は元のままです。</string>
     <string name="image_opt_upload">Blossom にアップロード</string>
     <string name="image_opt_too_large">画像は 64 MB の上限を超えています。</string>
+    <string name="image_opt_actual_format">実際の形式：%1$s</string>
+    <string name="image_opt_not_smaller">WebP で小さくならないため元の画像を保持しました。</string>
+    <string name="image_opt_memory_limit">安全なメモリまたはサイズの上限を超えたため元の画像を保持しました。</string>
+    <string name="image_opt_unsupported">形式、アニメーション、透明度、カラープロファイルを安全に変換できないため元の画像を保持しました。</string>
+    <string name="image_opt_failed">変換に失敗したため元の画像を保持しました。</string>
+    <string name="image_opt_feed_retry">フィードを再読み込み</string>
 </resources>

@@ -338,12 +338,34 @@ class FeedSubscriptionManager(
         }
     }
 
+    private var lastEmptyRecoveryMs = -60_000L
+
+    /** A bounded retry for an unexpectedly empty standard feed, not a polling loop. */
+    fun recoverEmptyFeed() {
+        if (!_initialLoadDone.value || !_loadingScreenComplete.value ||
+            _feedContentFilter.value != FeedContentFilter.ALL ||
+            _feedType.value !in setOf(FeedType.FOR_YOU, FeedType.FOLLOWS, FeedType.EXTENDED_FOLLOWS) ||
+            currentFeedEvents().isNotEmpty() || feedEoseJob?.isActive == true) return
+        val now = android.os.SystemClock.elapsedRealtime()
+        if (now - lastEmptyRecoveryMs < 30_000L) return
+        lastEmptyRecoveryMs = now
+        refreshFeed()
+    }
+
     fun refreshFeed() {
+        if (refreshJob?.isActive == true) return
         _isRefreshing.value = true
-        refreshJob?.cancel()
         refreshJob = scope.launch {
-            delay(3000)
-            _isRefreshing.value = false
+            try {
+                when (_feedType.value) {
+                    FeedType.RELAY -> retryRelayFeed()
+                    FeedType.TRENDING -> if (_trendingMode.value == TrendingMode.USERS) subscribeTrendingUsers() else subscribeTrendingFeed()
+                    else -> resubscribeFeed()
+                }
+                delay(3000)
+            } finally {
+                _isRefreshing.value = false
+            }
         }
     }
 
@@ -385,7 +407,7 @@ class FeedSubscriptionManager(
         } else 0L
         val sinceTimestamp = if (_feedType.value == FeedType.WITH_REPLIES) {
             nowSeconds - 7 * 24 * 3600L
-        } else if (savedFeedTs > 0) {
+        } else if (savedFeedTs > 0 && currentFeedEvents().isNotEmpty()) {
             maxOf(savedFeedTs - 5 * 60, defaultSince)
         } else {
             defaultSince
@@ -1373,6 +1395,7 @@ class FeedSubscriptionManager(
         feedEoseJob = null
         refreshJob?.cancel()
         refreshJob = null
+        lastEmptyRecoveryMs = -60_000L
         forYouGeneration++
         forYouSupplementaryJob?.cancel()
         forYouSupplementaryJob = null

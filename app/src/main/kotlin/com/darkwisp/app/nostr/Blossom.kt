@@ -93,6 +93,9 @@ object Blossom {
         sha256Hex: String
     ): String = createAuthHeader(signer, sha256Hex, AuthAction.UPLOAD)
 
+    internal suspend fun createUploadAuthSilently(signer: RemoteSigner, sha256Hex: String): String? =
+        signer.signEventSilently(KIND_AUTH, "Upload", authTags(sha256Hex, AuthAction.UPLOAD))?.let(::encodeAuthHeader)
+
     suspend fun createMediaAuth(
         signer: NostrSigner,
         sha256Hex: String

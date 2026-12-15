@@ -1538,4 +1538,10 @@
     <string name="image_opt_explanation">Разрешение сохраняется. Исходный файл не изменяется. Один выбор для всех изображений. Метаданные могут удаляться; более крупные или неподдерживаемые результаты сохраняются в исходном виде.</string>
     <string name="image_opt_upload">Загрузить в Blossom</string>
     <string name="image_opt_too_large">Изображение превышает лимит загрузки 64 МБ.</string>
+    <string name="image_opt_actual_format">Фактический формат: %1$s</string>
+    <string name="image_opt_not_smaller">Исходник сохранён: WebP не будет меньше.</string>
+    <string name="image_opt_memory_limit">Исходник сохранён: превышен безопасный лимит памяти или размера.</string>
+    <string name="image_opt_unsupported">Исходник сохранён: формат, анимация, прозрачность или цветовой профиль не допускают безопасного преобразования.</string>
+    <string name="image_opt_failed">Исходник сохранён: ошибка преобразования.</string>
+    <string name="image_opt_feed_retry">Перезагрузить ленту</string>
 </resources>
