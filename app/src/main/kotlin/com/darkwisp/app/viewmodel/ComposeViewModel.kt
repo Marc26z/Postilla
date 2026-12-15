@@ -410,6 +410,7 @@ class ComposeViewModel(app: Application, private val savedStateHandle: SavedStat
                     }
                     // Re-extract dimensions from post-pipeline bytes so dim tags match what's uploaded.
                     val galleryVideo = _galleryMode.value && mime.startsWith("video/")
+                    val metadataStarted = android.os.SystemClock.elapsedRealtime()
                     val dims = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { extractDimensionsFromBytes(bytes, mime) }
                     val videoPosterBytes = if (galleryVideo) kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { createVideoPosterBytes(bytes) } else null
                     val videoPosterUrl = videoPosterBytes?.let { poster ->
@@ -424,6 +425,7 @@ class ComposeViewModel(app: Application, private val savedStateHandle: SavedStat
                             else -> null
                         }
                     }
+                    android.util.Log.d("PostillaUpload", "Metadata ready after ${android.os.SystemClock.elapsedRealtime() - metadataStarted} ms; bytes=${bytes.size}")
                     val url = blossomRepo.uploadMedia(bytes, mime, ext, signer, preserveBytes = mime.startsWith("image/"))
                     _uploadedUrls.value = _uploadedUrls.value + url
                     _uploadedMediaMeta[url] = UploadedMediaMeta(

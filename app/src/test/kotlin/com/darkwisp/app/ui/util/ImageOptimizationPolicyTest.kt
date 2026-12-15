@@ -26,4 +26,10 @@ class ImageOptimizationPolicyTest {
         assertEquals(92, ImageOptimizationMode.BALANCED.quality)
         assertEquals(80, ImageOptimizationMode.LIGHT.quality)
     }
+    @Test fun supportsFiftyMegapixelWithSufficientMemory() {
+        assertTrue(ImageOptimizationPolicy.canDecode(8192, 6144, 512L * 1024 * 1024, 6 * 1024 * 1024))
+    }
+    @Test fun storySizeUsesExplicitQuality() {
+        assertEquals(80, ImageOptimizationMode.STORY_SIZE.quality)
+    }
 }

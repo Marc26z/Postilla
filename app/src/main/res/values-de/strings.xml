@@ -1637,4 +1637,6 @@
     <string name="image_opt_unsupported">Original beibehalten: Format, Animation, Transparenz oder Farbprofil nicht sicher konvertierbar.</string>
     <string name="image_opt_failed">Original beibehalten: Konvertierung fehlgeschlagen.</string>
     <string name="image_opt_feed_retry">Feed erneut laden</string>
+    <string name="image_opt_story_size">Schnell · WebP 80 · max. 1920 px</string>
+    <string name="image_opt_story_explanation">Wie bei Stories: längste Seite maximal 1920 px, Umwandlung in sRGB. Die Originaldatei bleibt unverändert.</string>
 </resources>

@@ -1583,4 +1583,6 @@
     <string name="image_opt_unsupported">Origineel behouden: formaat, animatie, transparantie of kleurprofiel kan niet veilig worden geconverteerd.</string>
     <string name="image_opt_failed">Origineel behouden: conversie mislukt.</string>
     <string name="image_opt_feed_retry">Feed opnieuw laden</string>
+    <string name="image_opt_story_size">Snel · WebP 80 · max. 1920 px</string>
+    <string name="image_opt_story_explanation">Zoals bij Stories: langste zijde maximaal 1920 px en omzetting naar sRGB. Het originele bestand blijft intact.</string>
 </resources>

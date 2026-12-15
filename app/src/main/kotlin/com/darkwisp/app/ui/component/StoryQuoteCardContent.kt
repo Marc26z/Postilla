@@ -70,3 +70,46 @@ internal fun storyQuoteVideoUrl(event: NostrEvent): String? {
     return storyQuoteUrlPattern.findAll(event.content).map { it.value.trimEnd('.', ',', ')', ']') }
         .firstOrNull { usable(it) && hasVideoExtension(it) }
 }
+
+/** Ordered groups: one photo plus its mirrors, or a video poster. */
+internal fun storyQuotePhotoGroups(event: NostrEvent): List<List<String>> {
+    val extensions = setOf("jpg", "jpeg", "png", "gif", "webp", "avif", "heic", "bmp")
+    fun isImage(url: String) = url.substringBefore('?').substringBefore('#').substringAfterLast('.', "").lowercase() in extensions
+    fun usable(url: String) = url.startsWith("https://", true) && com.darkwisp.app.nostr.Stories.isUsableStoryMediaUrl(url)
+    val groups = mutableListOf<List<String>>()
+    val seen = mutableSetOf<String>()
+    fun add(urls: List<String>) {
+        val valid = urls.map { it.trim() }.filter(::usable).distinct()
+        if (valid.isNotEmpty() && valid.first() !in seen) {
+            groups += valid.take(3)
+            seen.addAll(valid)
+        }
+    }
+    for (tag in event.tags.filter { it.firstOrNull() == "imeta" }) {
+        val fields = tag.drop(1).mapNotNull {
+            val i = it.indexOf(' ')
+            if (i <= 0) null else it.substring(0, i) to it.substring(i + 1).trim()
+        }
+        val url = fields.firstOrNull { it.first == "url" }?.second ?: continue
+        val mime = fields.firstOrNull { it.first == "m" }?.second
+        val video = mime?.startsWith("video/", true) == true || url == storyQuoteVideoUrl(event)
+        if (video) {
+            add(fields.filter { it.first in setOf("image", "thumb") }.map { it.second })
+        } else if (mime?.startsWith("image/", true) == true || isImage(url) ||
+            (mime.isNullOrBlank() && (event.kind == 20 || com.darkwisp.app.nostr.Stories.isStoryEvent(event)))) {
+            add(listOf(url) + fields.filter { it.first == "fallback" }.map { it.second })
+        } else if (mime.isNullOrBlank() && url.substringBefore('?').substringAfterLast('/').matches(Regex("[0-9a-fA-F]{64}"))) {
+            add(listOf(url) + fields.filter { it.first == "fallback" }.map { it.second })
+        }
+    }
+    for (tag in event.tags) {
+        val url = tag.getOrNull(1) ?: continue
+        if (tag.firstOrNull() in setOf("image", "thumb") ||
+            (tag.firstOrNull() == "url" && (isImage(url) || (com.darkwisp.app.nostr.Stories.isStoryEvent(event) && storyQuoteVideoUrl(event) == null)))) {
+            add(listOf(url))
+        }
+    }
+    storyQuoteUrlPattern.findAll(event.content).map { it.value.trimEnd('.', ',', ')', ']', ';', '!') }
+        .filter(::isImage).forEach { add(listOf(it)) }
+    return groups.take(12)
+}

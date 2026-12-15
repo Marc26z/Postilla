@@ -1636,4 +1636,6 @@
     <string name="image_opt_unsupported">形式、アニメーション、透明度、カラープロファイルを安全に変換できないため元の画像を保持しました。</string>
     <string name="image_opt_failed">変換に失敗したため元の画像を保持しました。</string>
     <string name="image_opt_feed_retry">フィードを再読み込み</string>
+    <string name="image_opt_story_size">高速 · WebP 80 · 最大1920 px</string>
+    <string name="image_opt_story_explanation">ストーリーと同様に長辺を最大1920 pxに縮小し、sRGBに変換します。元のファイルは変更されません。</string>
 </resources>

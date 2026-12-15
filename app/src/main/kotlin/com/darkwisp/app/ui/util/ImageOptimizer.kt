@@ -13,7 +13,7 @@ import java.io.ByteArrayOutputStream
 import java.nio.ByteBuffer
 
 enum class ImageOptimizationMode(val quality: Int?) {
-    ORIGINAL(null), LOSSLESS(100), BALANCED(92), LIGHT(80)
+    ORIGINAL(null), LOSSLESS(100), BALANCED(92), LIGHT(80), STORY_SIZE(80)
 }
 
 internal object ImageOptimizationPolicy {
@@ -22,7 +22,7 @@ internal object ImageOptimizationPolicy {
         val pixels = w.toLong() * h.toLong()
         // The lossless comparison keeps a second full-size bitmap. Lossy encoding does not.
         val bitmapBudget = if (lossless) 10L else 6L
-        return pixels <= 50_000_000L &&
+        return pixels <= 60_000_000L &&
             pixels * bitmapBudget + input * 3L + 32L * 1024 * 1024 <= available
     }
     fun smaller(original: Int, candidate: Int) = candidate in 1 until original
@@ -69,16 +69,27 @@ object ImageOptimizer {
             val runtime = Runtime.getRuntime()
             val available = runtime.maxMemory() - (runtime.totalMemory() - runtime.freeMemory())
             val bitmap = ImageDecoder.decodeBitmap(ImageDecoder.createSource(ByteBuffer.wrap(bytes))) { decoder, info, _ ->
-                if (info.isAnimated || info.colorSpace?.isSrgb == false) throw UnsupportedImage()
-                if (!ImageOptimizationPolicy.canDecode(info.size.width, info.size.height, available, bytes.size,
+                if (info.isAnimated) throw UnsupportedImage()
+                val resize = mode == ImageOptimizationMode.STORY_SIZE
+                if (!resize && info.colorSpace?.isSrgb == false) throw UnsupportedImage()
+                val w = info.size.width
+                val h = info.size.height
+                val scale = if (resize) minOf(1.0, 1920.0 / maxOf(w, h).coerceAtLeast(1)) else 1.0
+                val targetW = (w * scale).toInt().coerceAtLeast(1)
+                val targetH = (h * scale).toInt().coerceAtLeast(1)
+                if (!ImageOptimizationPolicy.canDecode(targetW, targetH, available, bytes.size,
                         mode == ImageOptimizationMode.LOSSLESS)) throw MemoryLimit()
                 decoder.allocator = ImageDecoder.ALLOCATOR_SOFTWARE
                 decoder.isMutableRequired = true
+                if (resize) {
+                    decoder.setTargetSize(targetW, targetH)
+                    decoder.setTargetColorSpace(android.graphics.ColorSpace.get(android.graphics.ColorSpace.Named.SRGB))
+                }
             }
             source = bitmap
             // Preserve alpha and unusual color representations verbatim.
             if (bitmap.colorSpace?.isSrgb != true || bitmap.config != Bitmap.Config.ARGB_8888 ||
-                (bitmap.hasAlpha() && mode != ImageOptimizationMode.LOSSLESS)) return keep(ImageOptimizationStatus.UNSUPPORTED)
+                (bitmap.hasAlpha() && mime != "image/jpeg" && mode != ImageOptimizationMode.LOSSLESS)) return keep(ImageOptimizationStatus.UNSUPPORTED)
             val out = ByteArrayOutputStream()
             val format = if (mode == ImageOptimizationMode.LOSSLESS) Bitmap.CompressFormat.WEBP_LOSSLESS else Bitmap.CompressFormat.WEBP_LOSSY
             if (!bitmap.compress(format, requireNotNull(mode.quality), out)) return keep(ImageOptimizationStatus.FAILED)

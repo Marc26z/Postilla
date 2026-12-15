@@ -1637,4 +1637,6 @@
     <string name="image_opt_unsupported">Original conservé : format, animation, transparence ou profil colorimétrique non convertibles en toute sécurité.</string>
     <string name="image_opt_failed">Original conservé : échec de la conversion.</string>
     <string name="image_opt_feed_retry">Recharger le fil</string>
+    <string name="image_opt_story_size">Rapide · WebP 80 · max. 1920 px</string>
+    <string name="image_opt_story_explanation">Comme dans les Stories : côté le plus long limité à 1920 px et conversion en sRGB. Le fichier original reste intact.</string>
 </resources>

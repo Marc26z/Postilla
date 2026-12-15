@@ -95,11 +95,7 @@ class BlossomRepository(
     }
 
     private val httpClient
-        get() = com.darkwisp.app.relay.HttpClientFactory.createHttpClient(
-            connectTimeoutSeconds = 30,
-            readTimeoutSeconds = 60,
-            writeTimeoutSeconds = 60
-        )
+        get() = com.darkwisp.app.relay.HttpClientFactory.getBlossomUploadClient()
 
     fun updateFromEvent(event: NostrEvent) {
         if (event.kind != Blossom.KIND_SERVER_LIST) return
@@ -202,6 +198,7 @@ class BlossomRepository(
         fileName: String? = null,
         preserveBytes: Boolean = false
     ): String = withContext(Dispatchers.IO) {
+        val uploadStarted = android.os.SystemClock.elapsedRealtime()
         val sha256Hex = Blossom.sha256Hex(fileBytes)
         val mediaAuthHeader = if (preserveBytes) null else if (signer != null) {
             Blossom.createMediaAuth(signer, sha256Hex)
@@ -219,6 +216,7 @@ class BlossomRepository(
                 Blossom.createUploadAuth(keypair.privkey, keypair.pubkey, sha256Hex)
             }
             uploadAuthHeader = header
+            Log.d("PostillaUpload", "Authorization ready after ${android.os.SystemClock.elapsedRealtime() - uploadStarted} ms")
             return header
         }
         val mediaType = mimeType.toMediaType()
@@ -234,8 +232,9 @@ class BlossomRepository(
         val candidates = (serverList + Blossom.DEFAULT_SERVER).distinct()
 
         var lastException: Exception? = null
-        for (server in candidates) {
+        for ((index, server) in candidates.withIndex()) {
             try {
+                val attemptStarted = android.os.SystemClock.elapsedRealtime()
                 val uploadedUrl = if (preserveBytes) {
                     uploadToServerRaw(server, body, getUploadAuthHeader(), mimeType).also { url ->
                         check(Blossom.extractSha256FromUrl(url)?.equals(sha256Hex, ignoreCase = true) == true) {
@@ -245,6 +244,7 @@ class BlossomRepository(
                 } else uploadToServer(
                     server, body, requireNotNull(mediaAuthHeader), mimeType, ::getUploadAuthHeader
                 )
+                Log.d("PostillaUpload", "Primary attempt ${index + 1} accepted after ${android.os.SystemClock.elapsedRealtime() - attemptStarted} ms")
                 invalidateMediaAvailability(uploadedUrl)
                 recordUploadedMedia(
                     url = uploadedUrl,
@@ -259,10 +259,12 @@ class BlossomRepository(
                 } catch (error: Exception) {
                     Log.w("BlossomRepository", "Primary upload succeeded but replication setup failed", error)
                 }
+                Log.d("PostillaUpload", "Upload complete after ${android.os.SystemClock.elapsedRealtime() - uploadStarted} ms")
                 return@withContext uploadedUrl
             } catch (cancelled: kotlinx.coroutines.CancellationException) {
                 throw cancelled
             } catch (e: Exception) {
+                Log.d("PostillaUpload", "Primary attempt ${index + 1} failed: ${e.javaClass.simpleName}")
                 lastException = e
             }
         }

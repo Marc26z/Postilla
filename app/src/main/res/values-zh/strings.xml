@@ -1584,4 +1584,6 @@
     <string name="image_opt_unsupported">保留原图：格式、动画、透明度或色彩配置文件无法安全转换。</string>
     <string name="image_opt_failed">保留原图：转换失败。</string>
     <string name="image_opt_feed_retry">重新加载动态</string>
+    <string name="image_opt_story_size">快速 · WebP 80 · 最长边 1920 px</string>
+    <string name="image_opt_story_explanation">与快拍类似：最长边缩小至最多 1920 px，并转换为 sRGB。原始文件保持不变。</string>
 </resources>

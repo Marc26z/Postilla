@@ -65,13 +65,14 @@ fun ImageOptimizationDialog(uris: List<Uri>, onDismiss: () -> Unit,
         ImageOptimizationMode.LOSSLESS -> R.string.image_opt_lossless
         ImageOptimizationMode.BALANCED -> R.string.image_opt_balanced
         ImageOptimizationMode.LIGHT -> R.string.image_opt_light
+        ImageOptimizationMode.STORY_SIZE -> R.string.image_opt_story_size
     }
     AlertDialog(onDismissRequest = onDismiss, title = { Text(stringResource(R.string.image_opt_title)) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 AsyncImage(model = first, contentDescription = null, modifier = Modifier.fillMaxWidth().height(110.dp), contentScale = ContentScale.Fit)
                 Text(stringResource(label), color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.titleMedium)
-                Slider(value = mode.ordinal.toFloat(), onValueChange = { mode = modes[it.roundToInt().coerceIn(0, modes.lastIndex)] }, valueRange = 0f..3f, steps = 2)
+                Slider(value = mode.ordinal.toFloat(), onValueChange = { mode = modes[it.roundToInt().coerceIn(0, modes.lastIndex)] }, valueRange = 0f..modes.lastIndex.toFloat(), steps = modes.size - 2)
                 val measured = preview
                 Text(when {
                     calculating -> stringResource(R.string.image_opt_calculating)
@@ -94,7 +95,7 @@ fun ImageOptimizationDialog(uris: List<Uri>, onDismiss: () -> Unit,
                     if (reason != null) Text(stringResource(reason), color = MaterialTheme.colorScheme.error,
                         style = MaterialTheme.typography.bodySmall)
                 }
-                Text(stringResource(R.string.image_opt_explanation), style = MaterialTheme.typography.bodySmall)
+                Text(stringResource(if (mode == ImageOptimizationMode.STORY_SIZE) R.string.image_opt_story_explanation else R.string.image_opt_explanation), style = MaterialTheme.typography.bodySmall)
             }
         },
         confirmButton = { TextButton(onClick = { prefs.edit().putString("mode", mode.name).apply(); onUpload(mode, first?.let { uri -> preview?.second?.result?.let { uri to it } }) }, enabled = !calculating) { Text(stringResource(R.string.image_opt_upload)) } },

@@ -193,19 +193,39 @@ fun StoryComposerDialog(
     val defaultStickerText = stringResource(R.string.story_text_default)
     val cardFooterText = stringResource(R.string.story_quote_card_footer)
 
+    val quoteGroups = remember(initialQuotedEvent?.id) {
+        initialQuotedEvent?.takeUnless { event -> event.tags.any { it.firstOrNull() == "content-warning" } }
+            ?.let(::storyQuotePhotoGroups).orEmpty()
+    }
+    var quoteSelection by remember(initialQuotedEvent?.id) { mutableIntStateOf(0) }
+    var quoteLoading by remember(initialQuotedEvent?.id) { mutableStateOf(false) }
     // Pre-generate a MiaLuna-style 1080x1920 quote-card bitmap when sharing a post as a story
-    LaunchedEffect(initialQuotedEvent?.id) {
+    LaunchedEffect(initialQuotedEvent?.id, quoteSelection) {
         val quoted = initialQuotedEvent ?: return@LaunchedEffect
+        quoteLoading = true
+        mediaBytes = null
+        previewBitmap = null
+        error = null
+        try {
         val profile = eventRepo.getProfileData(quoted.pubkey)
         val authorName = profile?.displayString ?: quoted.pubkey.take(10)
         val hidden = quoted.tags.any { it.firstOrNull() == "content-warning" }
         val videoUrl = storyQuoteVideoUrl(quoted)
         val isSharedVideo = videoUrl != null || Nip71.isVideoKind(quoted.kind)
-        val photoUrl = if (hidden) null else extractStoryQuoteImageUrl(quoted)
-        val photoPreview = if (hidden) null else (
-            photoUrl?.let { loadStoryQuotePreview(it) }
-                ?: videoUrl?.let { loadStoryQuoteVideoFrame(context, it) }
-            )
+        val ordered = if (quoteGroups.isEmpty()) emptyList() else
+            listOf(quoteGroups[quoteSelection.coerceIn(0, quoteGroups.lastIndex)]) +
+                quoteGroups.filterIndexed { index, _ -> index != quoteSelection }
+        var photoPreview: Bitmap? = null
+        if (!hidden) {
+            // Try the selected photo first; then another image or its mirror.
+            for (candidate in ordered.flatten().distinct().take(4)) {
+                photoPreview = loadStoryQuotePreview(candidate)
+                if (photoPreview != null) break
+            }
+            if (photoPreview == null && videoUrl != null) photoPreview = loadStoryQuoteVideoFrame(context, videoUrl)
+        }
+        val missingMedia = !hidden && photoPreview == null && (quoteGroups.isNotEmpty() || isSharedVideo)
+        if (missingMedia) error = unreadableText
         val avatar = profile?.picture?.let { loadStoryQuotePreview(it, 256) }
         val quoteText = if (hidden) "" else stripStoryMediaLinksForQuoteCard(quoted)
         val (cardBmp, cardBytes, area) = try {
@@ -232,6 +252,9 @@ fun StoryComposerDialog(
             author = quoted.pubkey,
             area = area
         )
+        } finally {
+            quoteLoading = false
+        }
     }
 
     val mediaPicker = rememberLauncherForActivityResult(
@@ -357,6 +380,16 @@ fun StoryComposerDialog(
                 }
             }
 
+            if (quoteGroups.size > 1) {
+                Row(modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Text(stringResource(R.string.story_photo), color = Color.White)
+                    quoteGroups.forEachIndexed { index, _ ->
+                        FilterChip(selected = quoteSelection == index, enabled = !publishing,
+                            onClick = { quoteSelection = index }, label = { Text((index + 1).toString()) })
+                    }
+                }
+            }
             // Preview in the picture's own shape: sticker x / y are fractions of the
             // picture (as MiaLuna writes them), so the frame must be the picture.
             Box(
@@ -385,6 +418,10 @@ fun StoryComposerDialog(
                             contentScale = ContentScale.Fit,
                             modifier = Modifier.fillMaxSize()
                         )
+                    } else if (quoteLoading) {
+                        Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                            CircularProgressIndicator()
+                        }
                     } else {
                         Column(
                             horizontalAlignment = Alignment.CenterHorizontally,
@@ -828,7 +865,7 @@ private val storyQuoteNetworkClient by lazy {
         .followSslRedirects(false)
         .connectTimeout(5, java.util.concurrent.TimeUnit.SECONDS)
         .readTimeout(8, java.util.concurrent.TimeUnit.SECONDS)
-        .callTimeout(12, java.util.concurrent.TimeUnit.SECONDS)
+        .callTimeout(20, java.util.concurrent.TimeUnit.SECONDS)
         .connectionPool(okhttp3.ConnectionPool())
         .dns(object : okhttp3.Dns {
             override fun lookup(hostname: String): List<java.net.InetAddress> {
@@ -845,16 +882,34 @@ private val storyQuoteNetworkClient by lazy {
         .build()
 }
 
+// Validate every redirect before opening another connection.
+private fun openStoryQuoteResponse(url: String, accept: String): okhttp3.Response? {
+    var current = url
+    repeat(4) {
+        if (!isStoryQuoteHttpUrl(current)) return null
+        val request = okhttp3.Request.Builder().url(current).header("Accept", accept).build()
+        val call = storyQuoteNetworkClient.newCall(request)
+        if (accept.startsWith("image/")) call.timeout().timeout(7, java.util.concurrent.TimeUnit.SECONDS)
+        val response = call.execute()
+        if (response.code !in setOf(301, 302, 303, 307, 308)) return response
+        val next = response.header("Location")?.let { response.request.url.resolve(it)?.toString() }
+        response.close()
+        current = next ?: return null
+    }
+    return null
+}
+
 private suspend fun loadStoryQuotePreview(url: String, maxDimension: Int = 1080): Bitmap? = withContext(Dispatchers.IO) {
     if (!isStoryQuoteHttpUrl(url)) return@withContext null
     try {
-        val request = okhttp3.Request.Builder().url(url).header("Accept", "image/*").build()
-        storyQuoteNetworkClient.newCall(request).execute().use { response ->
+        val response = openStoryQuoteResponse(url, "image/*, application/octet-stream") ?: return@withContext null
+        response.use {
             val body = response.body ?: return@use null
-            if (!response.isSuccessful || body.contentType()?.type != "image" ||
-                body.contentLength() > 8L * 1024 * 1024) return@use null
+            val type = body.contentType()
+            if (!response.isSuccessful || (type != null && type.type != "image" && type.toString() != "application/octet-stream") ||
+                body.contentLength() > 16L * 1024 * 1024) return@use null
             val bytes = body.byteStream().use { input ->
-                com.darkwisp.app.ui.util.ImageOptimizer.readBounded(input, 8 * 1024 * 1024)
+                com.darkwisp.app.ui.util.ImageOptimizer.readBounded(input, 16 * 1024 * 1024)
             } ?: return@use null
             decodeStoryPreview(bytes, maxDimension)
         }
@@ -871,13 +926,13 @@ private suspend fun loadStoryQuoteVideoFrame(context: Context, url: String): Bit
         try {
             val file = java.io.File.createTempFile("story_frame_", ".video", context.cacheDir)
             try {
-                val limit = 24L * 1024 * 1024
-                val request = okhttp3.Request.Builder().url(url).header("Accept", "video/*, application/octet-stream").build()
-                val downloaded = storyQuoteNetworkClient.newCall(request).execute().use { response ->
+                val limit = 80L * 1024 * 1024
+                val response = openStoryQuoteResponse(url, "video/*, application/octet-stream") ?: return@withContext null
+                val downloaded = response.use {
                     val body = response.body ?: return@use false
                     val type = body.contentType()
                     if (!response.isSuccessful || body.contentLength() > limit ||
-                        (type?.type != "video" && type?.toString() != "application/octet-stream")) return@use false
+                        (type != null && type.type != "video" && type.toString() != "application/octet-stream")) return@use false
                     body.byteStream().use { input ->
                         file.outputStream().use writeVideo@ { output ->
                             val buffer = ByteArray(32 * 1024)
@@ -915,38 +970,6 @@ private suspend fun loadStoryQuoteVideoFrame(context: Context, url: String): Bit
         catch (_: Exception) { null }
         finally { storyFrameLock.unlock() }
     }
-
-private fun extractStoryQuoteImageUrl(event: NostrEvent): String? {
-    // NIP-71 publishes the still frame of a video in the "image" imeta field.
-    // Prefer it to the video stream URL so the Story card remains a lightweight image.
-    val videoPoster = Nip71.parseVideoMeta(event)
-        .asSequence()
-        .filter { it.mimeType?.startsWith("video/", true) == true || Nip71.isVideoKind(event.kind) || it.url == storyQuoteVideoUrl(event) }
-        .mapNotNull { it.thumbnailUrl?.takeIf(::isStoryQuoteHttpUrl) }
-        .firstOrNull()
-    if (videoPoster != null) return videoPoster
-    if (storyQuoteVideoUrl(event) != null) {
-        event.tags.firstOrNull { it.size > 1 && it[0] in setOf("image", "thumb") }
-            ?.get(1)?.takeIf(::isStoryQuoteHttpUrl)?.let { return it }
-        event.tags.asSequence().filter { it.firstOrNull() == "imeta" }
-            .flatMap { it.drop(1).asSequence() }
-            .firstOrNull { it.startsWith("thumb ") && isStoryQuoteHttpUrl(it.substringAfter(' ')) }
-            ?.substringAfter(' ')?.let { return it }
-    }
-
-    val tagged = parseImetaTags(event.tags).values.firstOrNull { meta ->
-        meta.mime?.startsWith("image/", ignoreCase = true) == true
-    }?.url?.takeIf(::isStoryQuoteHttpUrl)
-    if (!tagged.isNullOrBlank()) return tagged
-
-    val imageExtensions = setOf("jpg", "jpeg", "png", "gif", "webp", "avif", "heic")
-    val urls = Regex("""https?://[^\s<>"']+""").findAll(event.content)
-    return urls.map { it.value.trimEnd('.', ',', ')', ']', '"', '\'') }
-        .firstOrNull { url ->
-            val extension = url.substringBefore('?').substringBefore('#').substringAfterLast('.', "").lowercase()
-            extension in imageExtensions && isStoryQuoteHttpUrl(url)
-        }
-}
 
 private fun isStoryQuoteHttpUrl(url: String): Boolean {
     val parsed = url.toHttpUrlOrNull() ?: return false

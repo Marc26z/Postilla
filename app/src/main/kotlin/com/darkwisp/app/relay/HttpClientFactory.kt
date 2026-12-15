@@ -40,6 +40,7 @@ object HttpClientFactory {
     @Volatile private var mediaClient: OkHttpClient? = null
     @Volatile private var nip05Client: OkHttpClient? = null
     @Volatile private var downloadClient: OkHttpClient? = null
+    @Volatile private var blossomUploadClient: OkHttpClient? = null
     @Volatile private var dmMediaClient: OkHttpClient? = null
     @Volatile private var relayClient: OkHttpClient? = null
     @Volatile private var loopbackClient: OkHttpClient? = null
@@ -88,6 +89,7 @@ object HttpClientFactory {
             mediaClient = null
             nip05Client = null
             downloadClient = null
+            blossomUploadClient = null
             dmMediaClient = null
             relayClient = null
             // loopbackClient intentionally survives — never proxied, can't leak
@@ -210,6 +212,18 @@ object HttpClientFactory {
 
     // Full-file downloads need longer read timeouts than streaming —
     // a stalled chunk on a flaky connection shouldn't kill the download.
+    fun getBlossomUploadClient(): OkHttpClient {
+        blossomUploadClient?.let { return it }
+        return synchronized(this) {
+            blossomUploadClient ?: createHttpClient(
+                connectTimeoutSeconds = 10,
+                readTimeoutSeconds = 60,
+                writeTimeoutSeconds = 60,
+                followRedirects = false
+            ).also { blossomUploadClient = it }
+        }
+    }
+
     fun getDownloadClient(): OkHttpClient {
         downloadClient?.let { return it }
         return synchronized(this) {

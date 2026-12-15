@@ -1638,4 +1638,6 @@
     <string name="image_opt_unsupported">Se conserva el original: el formato, la animación, la transparencia o el perfil de color no se pueden convertir con seguridad.</string>
     <string name="image_opt_failed">Se conserva el original: error de conversión.</string>
     <string name="image_opt_feed_retry">Reintentar feed</string>
+    <string name="image_opt_story_size">Rápida · WebP 80 · máx. 1920 px</string>
+    <string name="image_opt_story_explanation">Como en Stories: lado más largo de hasta 1920 px y conversión a sRGB. El archivo original se conserva.</string>
 </resources>

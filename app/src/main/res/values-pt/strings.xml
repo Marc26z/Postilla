@@ -1585,4 +1585,6 @@
     <string name="image_opt_unsupported">Original mantido: formato, animação, transparência ou perfil de cor sem conversão segura.</string>
     <string name="image_opt_failed">Original mantido: falha na conversão.</string>
     <string name="image_opt_feed_retry">Recarregar feed</string>
+    <string name="image_opt_story_size">Rápida · WebP 80 · máx. 1920 px</string>
+    <string name="image_opt_story_explanation">Como nas Stories: lado maior até 1920 px e conversão para sRGB. O ficheiro original permanece intacto.</string>
 </resources>

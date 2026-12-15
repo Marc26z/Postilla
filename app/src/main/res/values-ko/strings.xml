@@ -1566,4 +1566,6 @@
     <string name="image_opt_unsupported">형식, 애니메이션, 투명도 또는 색상 프로필을 안전하게 변환할 수 없어 원본을 유지했습니다.</string>
     <string name="image_opt_failed">변환 실패로 원본을 유지했습니다.</string>
     <string name="image_opt_feed_retry">피드 다시 불러오기</string>
+    <string name="image_opt_story_size">빠르게 · WebP 80 · 최대 1920 px</string>
+    <string name="image_opt_story_explanation">스토리처럼 긴 변을 최대 1920 px로 줄이고 sRGB로 변환합니다. 원본 파일은 변경하지 않습니다.</string>
 </resources>
