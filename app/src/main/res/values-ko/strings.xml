@@ -1549,4 +1549,15 @@
     <string name="nip49_qr_content_description">암호화된 Nostr 개인 키 QR 코드</string>
     <string name="nip49_qr_warning">QR과 비밀번호를 모두 아는 사람은 계정에 접근할 수 있습니다.</string>
     <string name="nip17_private_activity">새 비공개 활동</string>
+    <string name="image_opt_title">이미지 최적화</string>
+    <string name="image_opt_original">원본</string>
+    <string name="image_opt_lossless">무손실 WebP</string>
+    <string name="image_opt_balanced">최적화 · WebP 92</string>
+    <string name="image_opt_light">경량 · WebP 80</string>
+    <string name="image_opt_calculating">크기 계산 중…</string>
+    <string name="image_opt_unavailable">크기 미리보기를 사용할 수 없습니다. 지원하지 않는 이미지는 원본을 유지합니다.</string>
+    <string name="image_opt_size">첫 이미지: %1$s → %2$s</string>
+    <string name="image_opt_explanation">해상도와 원본 파일을 유지합니다. 모든 선택 이미지에 적용됩니다. 메타데이터가 제거될 수 있으며 더 크거나 지원하지 않는 결과는 원본을 유지합니다.</string>
+    <string name="image_opt_upload">Blossom에 업로드</string>
+    <string name="image_opt_too_large">이미지가 64 MB 업로드 한도를 초과합니다.</string>
 </resources>

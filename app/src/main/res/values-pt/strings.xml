@@ -1568,4 +1568,15 @@
     <string name="nip49_qr_content_description">QR da chave privada Nostr criptografada</string>
     <string name="nip49_qr_warning">Quem tiver o QR e a senha poderá acessar a conta.</string>
     <string name="nip17_private_activity">Nova atividade privada</string>
+    <string name="image_opt_title">Otimizar imagem</string>
+    <string name="image_opt_original">Original</string>
+    <string name="image_opt_lossless">WebP sem perdas</string>
+    <string name="image_opt_balanced">Otimizada · WebP 92</string>
+    <string name="image_opt_light">Leve · WebP 80</string>
+    <string name="image_opt_calculating">A calcular tamanho…</string>
+    <string name="image_opt_unavailable">Pré-visualização indisponível; imagens incompatíveis permanecem originais.</string>
+    <string name="image_opt_size">Primeira imagem: %1$s → %2$s</string>
+    <string name="image_opt_explanation">Mesma resolução. O ficheiro original permanece intacto. Uma escolha para todas as imagens. A conversão pode remover metadados; resultados maiores ou incompatíveis mantêm o original.</string>
+    <string name="image_opt_upload">Enviar para Blossom</string>
+    <string name="image_opt_too_large">A imagem excede o limite de 64 MB.</string>
 </resources>

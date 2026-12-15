@@ -1,5 +1,7 @@
 package com.darkwisp.app.ui.screen
 
+import android.net.Uri
+import com.darkwisp.app.ui.component.ImageOptimizationDialog
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
@@ -234,10 +236,20 @@ fun ComposeScreen(
 
     val imeVisible = WindowInsets.ime.getBottom(LocalDensity.current) > 0
 
+    var pendingImages by remember { mutableStateOf<List<Uri>>(emptyList()) }
     val photoPickerLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.PickMultipleVisualMedia()
     ) { uris ->
-        if (uris.isNotEmpty()) viewModel.uploadMedia(uris, context.contentResolver, signer)
+        if (uris.any { context.contentResolver.getType(it)?.let { mime -> mime.startsWith("image/") && mime != "image/gif" } == true }) {
+            pendingImages = uris
+        } else if (uris.isNotEmpty()) viewModel.uploadMedia(uris, context.contentResolver, signer)
+    }
+    if (pendingImages.isNotEmpty()) {
+        ImageOptimizationDialog(pendingImages, { pendingImages = emptyList() }) { mode ->
+            val selected = pendingImages
+            pendingImages = emptyList()
+            viewModel.uploadMedia(selected, context.contentResolver, signer, mode)
+        }
     }
     val replaceVideoPickerLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.PickVisualMedia()

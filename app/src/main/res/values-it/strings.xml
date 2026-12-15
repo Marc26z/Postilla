@@ -1891,4 +1891,15 @@
     <string name="secure_completed">Completata</string>
     <string name="secure_month">Tutti i mesi</string>
     <string name="nip17_private_activity">Nuova attività privata</string>
+    <string name="image_opt_title">Ottimizza immagine</string>
+    <string name="image_opt_original">Originale</string>
+    <string name="image_opt_lossless">WebP senza perdita</string>
+    <string name="image_opt_balanced">Ottimizzata · WebP 92</string>
+    <string name="image_opt_light">Leggera · WebP 80</string>
+    <string name="image_opt_calculating">Calcolo del peso…</string>
+    <string name="image_opt_unavailable">Anteprima del peso non disponibile; le immagini non supportate restano originali.</string>
+    <string name="image_opt_size">Prima immagine: %1$s → %2$s</string>
+    <string name="image_opt_explanation">Stessa risoluzione. Il file originale resta intatto. Una scelta per tutte le immagini selezionate. La conversione può rimuovere i metadati; risultati più grandi o non supportati restano originali.</string>
+    <string name="image_opt_upload">Carica su Blossom</string>
+    <string name="image_opt_too_large">L’immagine supera il limite di caricamento di 64 MB.</string>
 </resources>

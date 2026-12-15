@@ -1620,4 +1620,15 @@
     <string name="nip49_qr_content_description">QR-Code mit verschlüsseltem Nostr-Schlüssel</string>
     <string name="nip49_qr_warning">Wer den QR-Code und das Passwort hat, kann auf dein Konto zugreifen.</string>
     <string name="nip17_private_activity">Neue private Aktivität</string>
+    <string name="image_opt_title">Bild optimieren</string>
+    <string name="image_opt_original">Original</string>
+    <string name="image_opt_lossless">Verlustfreies WebP</string>
+    <string name="image_opt_balanced">Optimiert · WebP 92</string>
+    <string name="image_opt_light">Kompakt · WebP 80</string>
+    <string name="image_opt_calculating">Dateigröße wird berechnet…</string>
+    <string name="image_opt_unavailable">Größenvorschau nicht verfügbar; nicht unterstützte Bilder bleiben unverändert.</string>
+    <string name="image_opt_size">Erstes Bild: %1$s → %2$s</string>
+    <string name="image_opt_explanation">Gleiche Auflösung. Die Originaldatei bleibt erhalten. Eine Auswahl für alle Bilder. Metadaten können entfallen; größere oder nicht unterstützte Ergebnisse bleiben unverändert.</string>
+    <string name="image_opt_upload">Zu Blossom hochladen</string>
+    <string name="image_opt_too_large">Das Bild überschreitet das Uploadlimit von 64 MB.</string>
 </resources>

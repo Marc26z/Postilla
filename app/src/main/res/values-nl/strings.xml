@@ -1566,4 +1566,15 @@
     <string name="nip49_qr_content_description">QR met versleutelde Nostr-privésleutel</string>
     <string name="nip49_qr_warning">Iedereen met de QR en het wachtwoord heeft toegang tot je account.</string>
     <string name="nip17_private_activity">Nieuwe privéactiviteit</string>
+    <string name="image_opt_title">Afbeelding optimaliseren</string>
+    <string name="image_opt_original">Origineel</string>
+    <string name="image_opt_lossless">Verliesvrij WebP</string>
+    <string name="image_opt_balanced">Geoptimaliseerd · WebP 92</string>
+    <string name="image_opt_light">Licht · WebP 80</string>
+    <string name="image_opt_calculating">Grootte berekenen…</string>
+    <string name="image_opt_unavailable">Geen groottevoorbeeld beschikbaar; niet-ondersteunde afbeeldingen blijven origineel.</string>
+    <string name="image_opt_size">Eerste afbeelding: %1$s → %2$s</string>
+    <string name="image_opt_explanation">Dezelfde resolutie. Het oorspronkelijke bestand blijft intact. Eén keuze voor alle afbeeldingen. Metadata kunnen verdwijnen; grotere of niet-ondersteunde resultaten blijven origineel.</string>
+    <string name="image_opt_upload">Uploaden naar Blossom</string>
+    <string name="image_opt_too_large">De afbeelding overschrijdt de uploadlimiet van 64 MB.</string>
 </resources>

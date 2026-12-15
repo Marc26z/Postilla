@@ -194,10 +194,11 @@ class BlossomRepository(
         mimeType: String,
         ext: String,
         signer: NostrSigner? = null,
-        fileName: String? = null
+        fileName: String? = null,
+        preserveBytes: Boolean = false
     ): String = withContext(Dispatchers.IO) {
         val sha256Hex = Blossom.sha256Hex(fileBytes)
-        val mediaAuthHeader = if (signer != null) {
+        val mediaAuthHeader = if (preserveBytes) null else if (signer != null) {
             Blossom.createMediaAuth(signer, sha256Hex)
         } else {
             val keypair = keyRepo.getKeypair() ?: throw IllegalStateException("Not logged in")
@@ -230,8 +231,14 @@ class BlossomRepository(
         var lastException: Exception? = null
         for (server in candidates) {
             try {
-                val uploadedUrl = uploadToServer(
-                    server, body, mediaAuthHeader, mimeType, ::getUploadAuthHeader
+                val uploadedUrl = if (preserveBytes) {
+                    uploadToServerRaw(server, body, getUploadAuthHeader(), mimeType).also { url ->
+                        check(Blossom.extractSha256FromUrl(url)?.equals(sha256Hex, ignoreCase = true) == true) {
+                            "Blossom server did not return the original image hash"
+                        }
+                    }
+                } else uploadToServer(
+                    server, body, requireNotNull(mediaAuthHeader), mimeType, ::getUploadAuthHeader
                 )
                 invalidateMediaAvailability(uploadedUrl)
                 recordUploadedMedia(

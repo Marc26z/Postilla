@@ -1619,4 +1619,15 @@
     <string name="nip49_qr_content_description">暗号化したNostr秘密鍵のQRコード</string>
     <string name="nip49_qr_warning">QRとパスワードの両方を知っている人はアカウントにアクセスできます。</string>
     <string name="nip17_private_activity">新しいプライベートアクティビティ</string>
+    <string name="image_opt_title">画像を最適化</string>
+    <string name="image_opt_original">オリジナル</string>
+    <string name="image_opt_lossless">可逆 WebP</string>
+    <string name="image_opt_balanced">最適化 · WebP 92</string>
+    <string name="image_opt_light">軽量 · WebP 80</string>
+    <string name="image_opt_calculating">サイズを計算中…</string>
+    <string name="image_opt_unavailable">サイズのプレビューは利用できません。非対応画像は元のままです。</string>
+    <string name="image_opt_size">最初の画像：%1$s → %2$s</string>
+    <string name="image_opt_explanation">解像度は維持され、元のファイルは変更されません。選択した全画像に適用します。メタデータが削除される場合があります。非対応または大きくなる画像は元のままです。</string>
+    <string name="image_opt_upload">Blossom にアップロード</string>
+    <string name="image_opt_too_large">画像は 64 MB の上限を超えています。</string>
 </resources>
