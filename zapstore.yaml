@@ -13,6 +13,8 @@ description: |
 
   Long-form articles can be read to the end without the floating bottom navigation covering their content.
 
+  Before uploading still photos to Blossom, choose Original, Optimized WebP or Fast WebP. Automatic mirroring queues secondary copies without blocking the primary upload. Stories offer improved shared-post cards, multi-photo selection and video still previews when supported. Marketplace opens on the personal listings and storefront; global discovery is on demand.
+
   Media use stays under the user's control. Automatic image and video loading is available on Wi-Fi by default; mobile-data downloads require a separate opt-in. Historical Blossom scans and large mirroring operations require a validated Wi-Fi connection.
 
   Translation is available through Firefox Translation technology (Bergamot, running on-device) or optional DeepL. Postilla includes a native, Google-free Android background notification service for NIP-17 gift-wrapped and legacy NIP-04 direct messages. Notifications must be enabled in Postilla and permitted by Android; background delivery depends on relay connectivity, operating-system restrictions and signer capabilities, and is not guaranteed in every situation. The chat list highlights individual unread conversations with an orange dot below the date.
