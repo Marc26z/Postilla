@@ -51,3 +51,22 @@ internal fun stripStoryMediaLinksForQuoteCard(event: NostrEvent): String {
         .replace(Regex("""\n{3,}"""), "\n\n")
         .trim()
 }
+
+
+/** Identify an actual media URL, not an ordinary web page mentioned in a note. */
+internal fun storyQuoteVideoUrl(event: NostrEvent): String? {
+    fun usable(url: String): Boolean =
+        url.startsWith("https://", true) && com.darkwisp.app.nostr.Stories.isUsableStoryMediaUrl(url)
+    fun hasVideoExtension(url: String): Boolean =
+        url.substringBefore('?').substringBefore('#').substringAfterLast('.', "").lowercase() in
+            setOf("mp4", "webm", "mov", "m4v")
+    val tagged = com.darkwisp.app.nostr.Nip71.parseVideoMeta(event).firstOrNull {
+        usable(it.url) && (it.mimeType?.startsWith("video/", true) == true ||
+            hasVideoExtension(it.url) || com.darkwisp.app.nostr.Nip71.isVideoKind(event.kind))
+    }?.url
+    if (tagged != null) return tagged
+    event.tags.firstOrNull { it.size > 1 && it[0] == "url" }?.get(1)
+        ?.takeIf { usable(it) && hasVideoExtension(it) }?.let { return it }
+    return storyQuoteUrlPattern.findAll(event.content).map { it.value.trimEnd('.', ',', ')', ']') }
+        .firstOrNull { usable(it) && hasVideoExtension(it) }
+}

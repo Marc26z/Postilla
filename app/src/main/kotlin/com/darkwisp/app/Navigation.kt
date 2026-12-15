@@ -674,19 +674,11 @@ fun WispNavHost(
         if (currentRoute != Routes.FEED) feedChromeVisible = true
     }
 
-    // Keep NIP-99 items flowing into the shared feed even when users never
-    // open the Marketplace screen itself. The repository applies the same feed
-    // moderation and content filters as it does to ordinary kind-1 notes.
+    // The normal feed already subscribes to NIP-99 kinds. Do not start a
+    // global Marketplace query every time Home resumes (or reset the user's tab).
     LaunchedEffect(currentRoute) {
-        if (currentRoute == Routes.FEED) {
-            marketplaceViewModel.load(
-                selectedScope = com.darkwisp.app.viewmodel.MarketplaceScope.ALL,
-                relayPool = feedViewModel.relayPool,
-                eventRepository = feedViewModel.eventRepo,
-                followedPubkeys = emptyList(),
-                userPubkey = feedViewModel.getUserPubkey(),
-                relayListRepository = feedViewModel.relayListRepo
-            )
+        if (currentRoute != Routes.MARKETPLACE && currentRoute != Routes.MARKETPLACE_SELLER) {
+            marketplaceViewModel.stopLoading()
         }
     }
 

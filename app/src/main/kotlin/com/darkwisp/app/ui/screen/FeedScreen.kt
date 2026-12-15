@@ -190,7 +190,6 @@ import com.darkwisp.app.ui.component.FollowButton
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
-import kotlinx.coroutines.flow.conflate
 import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.collectLatest
@@ -453,7 +452,7 @@ fun FeedScreen(
     LaunchedEffect(watchlistCoordinates, watchlistEventIds, marketplaceWatchlistPriceTracker, userPubkey) {
         val tracker = marketplaceWatchlistPriceTracker ?: return@LaunchedEffect
         if (watchlistCoordinates.isEmpty() && watchlistEventIds.isEmpty()) return@LaunchedEffect
-        viewModel.eventRepo.eventCacheVersion.conflate().collect {
+        viewModel.eventRepo.eventCacheVersion.collect {
             withContext(Dispatchers.IO) {
                 watchlistCoordinates.forEach { address ->
                     if (viewModel.accountSwitching.value || viewModel.getUserPubkey() != userPubkey) return@withContext

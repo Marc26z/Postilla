@@ -67,7 +67,7 @@ class MarketplaceViewModel(app: Application) : AndroidViewModel(app) {
     private val _sellerInventoryLoaded = MutableStateFlow(false)
     val sellerInventoryLoaded: StateFlow<Boolean> = _sellerInventoryLoaded
 
-    private val _scope = MutableStateFlow(MarketplaceScope.ALL)
+    private val _scope = MutableStateFlow(MarketplaceScope.MINE)
     val scope: StateFlow<MarketplaceScope> = _scope
 
     private val _loading = MutableStateFlow(false)
@@ -100,7 +100,7 @@ class MarketplaceViewModel(app: Application) : AndroidViewModel(app) {
     private val cachedByAddress = linkedMapOf<String, NostrEvent>()
     private val cacheLock = Any()
     private var loadJob: Job? = null
-    private var activeSubscriptionId: String? = null
+    @Volatile private var activeSubscriptionId: String? = null
     @Volatile private var activeSellerRelayUrls: List<String> = emptyList()
     private var currentAuthors: Set<String> = emptySet()
     private var currentUserPubkey: String? = null
@@ -410,6 +410,7 @@ class MarketplaceViewModel(app: Application) : AndroidViewModel(app) {
 
         loadJob = viewModelScope.launch(Dispatchers.IO) {
             var sellerRelayTargets = emptyList<String>()
+            var cachePublisher: Job? = null
             try {
                 if (sellerPubkey != null) {
                     // Paint the seller storefront from ObjectBox before network discovery;
@@ -465,6 +466,18 @@ class MarketplaceViewModel(app: Application) : AndroidViewModel(app) {
                 // Subscribe to the result stream before sending REQ. Some relays reply
                 // immediately; collecting afterwards loses their EVENT/EOSE frames.
                 val remoteListingCount = AtomicLong(0L)
+                val publishedListingCount = AtomicLong(-1L)
+                // Sort/filter only at a bounded cadence, not once for each relay event.
+                cachePublisher = launch {
+                    while (true) {
+                        val revision = remoteListingCount.get()
+                        if (activeSubscriptionId == subId && revision != publishedListingCount.get()) {
+                            publishVisibleCache(selectedScope, authors, userPubkey, sellerPubkey)
+                            publishedListingCount.set(revision)
+                        }
+                        delay(200)
+                    }
+                }
                 val sellerInitialEventsByRelay = ConcurrentHashMap<String, ConcurrentHashMap<String, NostrEvent>>()
                 val eventCollector = launch(start = CoroutineStart.UNDISPATCHED) {
                     relayPool.relayEvents
@@ -504,9 +517,6 @@ class MarketplaceViewModel(app: Application) : AndroidViewModel(app) {
                             }
                             if (updated) {
                                 remoteListingCount.incrementAndGet()
-                                if (activeSubscriptionId == subId) {
-                                    publishVisibleCache(selectedScope, authors, userPubkey)
-                                }
                             }
                         }
                 }
@@ -595,6 +605,9 @@ class MarketplaceViewModel(app: Application) : AndroidViewModel(app) {
                 eoseCollector.cancel()
                 eventCollector.cancel()
                 eventCollector.join()
+                cachePublisher?.cancel()
+                cachePublisher?.join()
+                if (activeSubscriptionId == subId) publishVisibleCache(selectedScope, authors, userPubkey, sellerPubkey)
             } catch (cancelled: CancellationException) {
                 throw cancelled
             } catch (error: Exception) {
@@ -602,6 +615,7 @@ class MarketplaceViewModel(app: Application) : AndroidViewModel(app) {
                     _error.value = error.localizedMessage ?: error.message
                 }
             } finally {
+                cachePublisher?.cancel()
                 closeSubscription(relayPool, subId, sellerRelayTargets)
                 if (activeSubscriptionId == subId) {
                     activeSubscriptionId = null
@@ -813,11 +827,19 @@ class MarketplaceViewModel(app: Application) : AndroidViewModel(app) {
         publishVisibleCache(_scope.value, currentAuthors, currentUserPubkey)
     }
 
-    override fun onCleared() {
+    /** The navigation graph owns this VM, so leaving Marketplace must stop its queries. */
+    fun stopLoading() {
         activeSubscriptionId = null
         loadJob?.cancel()
+        loadJob = null
         naddrLookupGeneration.incrementAndGet()
         naddrLookupJob?.cancel()
+        naddrLookupJob = null
+        _loading.value = false
+    }
+
+    override fun onCleared() {
+        stopLoading()
         super.onCleared()
     }
 }

@@ -12,6 +12,8 @@ import android.graphics.RectF
 import android.graphics.Typeface
 import android.media.MediaMetadataRetriever
 import android.net.Uri
+import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
+import kotlinx.coroutines.CancellationException
 import android.text.StaticLayout
 import android.text.TextPaint
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -194,12 +196,25 @@ fun StoryComposerDialog(
     // Pre-generate a MiaLuna-style 1080x1920 quote-card bitmap when sharing a post as a story
     LaunchedEffect(initialQuotedEvent?.id) {
         val quoted = initialQuotedEvent ?: return@LaunchedEffect
-        val authorName = eventRepo.getProfileData(quoted.pubkey)?.displayString ?: quoted.pubkey.take(10)
-        val photoUrl = extractStoryQuoteImageUrl(quoted)
-        val photoPreview = photoUrl?.let { loadStoryQuotePreview(it) }
-        val quoteText = stripStoryMediaLinksForQuoteCard(quoted)
-        val (cardBmp, cardBytes, area) = withContext(Dispatchers.Default) {
-            renderQuotedNoteCard(authorName, quoteText, cardFooterText, photoPreview)
+        val profile = eventRepo.getProfileData(quoted.pubkey)
+        val authorName = profile?.displayString ?: quoted.pubkey.take(10)
+        val hidden = quoted.tags.any { it.firstOrNull() == "content-warning" }
+        val videoUrl = storyQuoteVideoUrl(quoted)
+        val isSharedVideo = videoUrl != null || Nip71.isVideoKind(quoted.kind)
+        val photoUrl = if (hidden) null else extractStoryQuoteImageUrl(quoted)
+        val photoPreview = if (hidden) null else (
+            photoUrl?.let { loadStoryQuotePreview(it) }
+                ?: videoUrl?.let { loadStoryQuoteVideoFrame(context, it) }
+            )
+        val avatar = profile?.picture?.let { loadStoryQuotePreview(it, 256) }
+        val quoteText = if (hidden) "" else stripStoryMediaLinksForQuoteCard(quoted)
+        val (cardBmp, cardBytes, area) = try {
+            withContext(Dispatchers.Default) {
+                renderQuotedNoteCard(authorName, quoteText, cardFooterText, photoPreview, avatar, isSharedVideo, hidden)
+            }
+        } finally {
+            photoPreview?.recycle()
+            avatar?.recycle()
         }
         previewBitmap = cardBmp
         mediaBytes = cardBytes
@@ -779,13 +794,13 @@ private fun storyBackgroundLabel(bg: StoryTextBackground): Int = when (bg) {
  * photo would not fit in memory at full size) and turned by its EXIF orientation,
  * as MediaCompressor does for the uploaded file.
  */
-private fun decodeStoryPreview(bytes: ByteArray): Bitmap? {
+private fun decodeStoryPreview(bytes: ByteArray, maxDimension: Int = 2048): Bitmap? {
     val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
     BitmapFactory.decodeByteArray(bytes, 0, bytes.size, bounds)
     val longest = maxOf(bounds.outWidth, bounds.outHeight)
     if (longest <= 0) return null
     var sample = 1
-    while (longest / (sample * 2) >= 2048) sample *= 2
+    while (longest / sample > maxDimension * 2) sample *= 2
     val decoded = BitmapFactory.decodeByteArray(bytes, 0, bytes.size, BitmapFactory.Options().apply { inSampleSize = sample })
         ?: return null
     val degrees = runCatching {
@@ -805,48 +820,119 @@ private fun decodeStoryPreview(bytes: ByteArray): Bitmap? {
         .also { if (it !== decoded) decoded.recycle() }
 }
 
-private suspend fun loadStoryQuotePreview(url: String): Bitmap? = withContext(Dispatchers.IO) {
-    runCatching {
+// Quote cards are generated only on explicit share, with bounded media reads.
+// Use the existing HTTP stack; do not hand an untrusted remote URL to a native decoder.
+private val storyQuoteNetworkClient by lazy {
+    com.darkwisp.app.relay.HttpClientFactory.getDownloadClient().newBuilder()
+        .followRedirects(false)
+        .followSslRedirects(false)
+        .connectTimeout(5, java.util.concurrent.TimeUnit.SECONDS)
+        .readTimeout(8, java.util.concurrent.TimeUnit.SECONDS)
+        .callTimeout(12, java.util.concurrent.TimeUnit.SECONDS)
+        .connectionPool(okhttp3.ConnectionPool())
+        .dns(object : okhttp3.Dns {
+            override fun lookup(hostname: String): List<java.net.InetAddress> {
+                val addresses = okhttp3.Dns.SYSTEM.lookup(hostname)
+                if (addresses.any { address ->
+                    address.isAnyLocalAddress || address.isLoopbackAddress ||
+                        address.isLinkLocalAddress || address.isSiteLocalAddress ||
+                        address.isMulticastAddress ||
+                        Stories.isLocalOrPrivateHost(address.hostAddress.orEmpty().substringBefore('%'))
+                }) throw java.net.UnknownHostException("Non-public media address")
+                return addresses
+            }
+        })
+        .build()
+}
+
+private suspend fun loadStoryQuotePreview(url: String, maxDimension: Int = 1080): Bitmap? = withContext(Dispatchers.IO) {
+    if (!isStoryQuoteHttpUrl(url)) return@withContext null
+    try {
         val request = okhttp3.Request.Builder().url(url).header("Accept", "image/*").build()
-        com.darkwisp.app.relay.HttpClientFactory.getDownloadClient()
-            .newCall(request).execute().use { response ->
-                val body = response.body
-                if (
-                    response.isSuccessful &&
-                    body != null &&
-                    body.contentType()?.type == "image" &&
-                    body.contentLength() <= 8L * 1024 * 1024
-                ) {
-                    val output = ByteArrayOutputStream()
-                    val buffer = ByteArray(8192)
-                    var total = 0L
-                    var tooLarge = false
+        storyQuoteNetworkClient.newCall(request).execute().use { response ->
+            val body = response.body ?: return@use null
+            if (!response.isSuccessful || body.contentType()?.type != "image" ||
+                body.contentLength() > 8L * 1024 * 1024) return@use null
+            val bytes = body.byteStream().use { input ->
+                com.darkwisp.app.ui.util.ImageOptimizer.readBounded(input, 8 * 1024 * 1024)
+            } ?: return@use null
+            decodeStoryPreview(bytes, maxDimension)
+        }
+    } catch (cancelled: CancellationException) { throw cancelled }
+    catch (_: Exception) { null }
+}
+
+private val storyFrameLock = kotlinx.coroutines.sync.Mutex()
+
+private suspend fun loadStoryQuoteVideoFrame(context: Context, url: String): Bitmap? =
+    withContext(Dispatchers.IO) {
+        if (!isStoryQuoteHttpUrl(url) || android.os.Build.VERSION.SDK_INT < 27) return@withContext null
+        storyFrameLock.lock()
+        try {
+            val file = java.io.File.createTempFile("story_frame_", ".video", context.cacheDir)
+            try {
+                val limit = 24L * 1024 * 1024
+                val request = okhttp3.Request.Builder().url(url).header("Accept", "video/*, application/octet-stream").build()
+                val downloaded = storyQuoteNetworkClient.newCall(request).execute().use { response ->
+                    val body = response.body ?: return@use false
+                    val type = body.contentType()
+                    if (!response.isSuccessful || body.contentLength() > limit ||
+                        (type?.type != "video" && type?.toString() != "application/octet-stream")) return@use false
                     body.byteStream().use { input ->
-                        while (true) {
-                            val count = input.read(buffer)
-                            if (count < 0) break
-                            total += count
-                            if (total > 8L * 1024 * 1024) {
-                                tooLarge = true
-                                break
+                        file.outputStream().use writeVideo@ { output ->
+                            val buffer = ByteArray(32 * 1024)
+                            var total = 0L
+                            while (true) {
+                                val n = input.read(buffer)
+                                if (n < 0) break
+                                total += n
+                                if (total > limit) return@writeVideo false
+                                output.write(buffer, 0, n)
                             }
-                            output.write(buffer, 0, count)
+                            total > 0
                         }
                     }
-                    if (tooLarge || total == 0L) null else decodeStoryPreview(output.toByteArray())
-                } else null
+                }
+                if (!downloaded) return@withContext null
+                val retriever = MediaMetadataRetriever()
+                try {
+                    retriever.setDataSource(file.absolutePath)
+                    val width = retriever.extractMetadata(MediaMetadataRetriever.METADATA_KEY_VIDEO_WIDTH)?.toIntOrNull() ?: return@withContext null
+                    val height = retriever.extractMetadata(MediaMetadataRetriever.METADATA_KEY_VIDEO_HEIGHT)?.toIntOrNull() ?: return@withContext null
+                    if (width <= 0 || height <= 0 || width > 4096 || height > 4096) return@withContext null
+                    val scale = minOf(1.0, 1080.0 / maxOf(width, height))
+                    val w = (width * scale).toInt().coerceAtLeast(1)
+                    val h = (height * scale).toInt().coerceAtLeast(1)
+                    retriever.getScaledFrameAtTime(500_000L, MediaMetadataRetriever.OPTION_CLOSEST_SYNC, w, h)
+                        ?: retriever.getScaledFrameAtTime(0L, MediaMetadataRetriever.OPTION_CLOSEST_SYNC, w, h)
+                } finally {
+                    runCatching { retriever.release() }
+                }
+            } finally {
+                file.delete()
             }
-    }.getOrNull()
-}
+        } catch (cancelled: CancellationException) { throw cancelled }
+        catch (_: Exception) { null }
+        finally { storyFrameLock.unlock() }
+    }
 
 private fun extractStoryQuoteImageUrl(event: NostrEvent): String? {
     // NIP-71 publishes the still frame of a video in the "image" imeta field.
     // Prefer it to the video stream URL so the Story card remains a lightweight image.
     val videoPoster = Nip71.parseVideoMeta(event)
         .asSequence()
+        .filter { it.mimeType?.startsWith("video/", true) == true || Nip71.isVideoKind(event.kind) || it.url == storyQuoteVideoUrl(event) }
         .mapNotNull { it.thumbnailUrl?.takeIf(::isStoryQuoteHttpUrl) }
         .firstOrNull()
     if (videoPoster != null) return videoPoster
+    if (storyQuoteVideoUrl(event) != null) {
+        event.tags.firstOrNull { it.size > 1 && it[0] in setOf("image", "thumb") }
+            ?.get(1)?.takeIf(::isStoryQuoteHttpUrl)?.let { return it }
+        event.tags.asSequence().filter { it.firstOrNull() == "imeta" }
+            .flatMap { it.drop(1).asSequence() }
+            .firstOrNull { it.startsWith("thumb ") && isStoryQuoteHttpUrl(it.substringAfter(' ')) }
+            ?.substringAfter(' ')?.let { return it }
+    }
 
     val tagged = parseImetaTags(event.tags).values.firstOrNull { meta ->
         meta.mime?.startsWith("image/", ignoreCase = true) == true
@@ -862,100 +948,128 @@ private fun extractStoryQuoteImageUrl(event: NostrEvent): String? {
         }
 }
 
-private fun isStoryQuoteHttpUrl(url: String): Boolean =
-    url.startsWith("https://", ignoreCase = true) || url.startsWith("http://", ignoreCase = true)
+private fun isStoryQuoteHttpUrl(url: String): Boolean {
+    val parsed = url.toHttpUrlOrNull() ?: return false
+    return parsed.isHttps && parsed.username.isEmpty() && parsed.password.isEmpty() &&
+        Stories.isUsableStoryMediaUrl(url)
+}
 
+// Layout inspired by MiaLuna's post_story.dart (MIT); independent Android Canvas
+// implementation in Postilla's ivory/ebony/orange palette, without gradients.
 private fun renderQuotedNoteCard(
     authorName: String,
     content: String,
     footer: String,
-    photoPreview: Bitmap? = null
+    photoPreview: Bitmap? = null,
+    avatar: Bitmap? = null,
+    video: Boolean = false,
+    hidden: Boolean = false
 ): Triple<Bitmap, ByteArray, StoryArea> {
     val width = 1080
     val height = 1920
     val bitmap = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
     val canvas = Canvas(bitmap)
-
-    // Postilla identity: flat ebony page, ivory card, a thin orange accent. No gradients.
-    val ebony = AndroidColor.rgb(0x1B, 0x19, 0x16)
-    val ivory = AndroidColor.rgb(0xF4, 0xEB, 0xDD)
-    val ivoryMuted = AndroidColor.rgb(0x6C, 0x64, 0x5A)
-    val orange = AndroidColor.rgb(0xF0, 0x8A, 0x32)
+    val ebony = AndroidColor.rgb(0x29, 0x2B, 0x2A)
+    val ivory = AndroidColor.rgb(0xF5, 0xF0, 0xE6)
+    val orange = AndroidColor.rgb(0xB8, 0x73, 0x4F)
+    val muted = AndroidColor.rgb(0x81, 0x7C, 0x70)
     canvas.drawColor(ebony)
+    val left = 80f
+    val right = 1000f
+    val pad = 32f
+    val header = 132f
+    val mediaWidth = right - left - pad * 2
+    val hasMedia = photoPreview != null || video || hidden
+    val mediaHeight = if (!hasMedia) 0f else photoPreview?.let {
+        (mediaWidth * it.height / it.width.coerceAtLeast(1)).coerceIn(220f, 1080f)
+    } ?: 520f
+    val bodyPaint = TextPaint(Paint.ANTI_ALIAS_FLAG).apply { color = ebony; textSize = 37f }
+    val snippet = content.trim().take(420)
+    val layout = if (snippet.isNotBlank()) StaticLayout.Builder.obtain(snippet, 0, snippet.length,
+        bodyPaint, mediaWidth.toInt()).setLineSpacing(8f, 1f)
+        .setEllipsize(android.text.TextUtils.TruncateAt.END).setMaxLines(if (hasMedia) 4 else 10).build() else null
+    val bodyHeight = layout?.height?.toFloat()?.plus(28f) ?: 0f
+    val cardHeight = header + mediaHeight + bodyHeight + 82f
+    val top = (height - cardHeight) / 2
+    val bottom = top + cardHeight
+    val card = RectF(left, top, right, bottom)
+    val paint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
+    paint.color = ivory
+    canvas.drawRoundRect(card, 38f, 38f, paint)
 
-    // A little more generous on screen: the original note and its media preview
-    // should read clearly without filling the whole Story frame.
-    val cardLeft = 42f
-    val cardTop = 360f
-    val cardRight = 1038f
-    val cardBottom = 1560f
-    val cardRect = RectF(cardLeft, cardTop, cardRight, cardBottom)
-    val cardPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = ivory }
-    canvas.drawRoundRect(cardRect, 40f, 40f, cardPaint)
-
-    val rulePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = orange }
-    canvas.drawRoundRect(RectF(cardLeft + 40f, cardTop + 64f, cardLeft + 52f, cardBottom - 64f), 6f, 6f, rulePaint)
-
-    val textLeft = cardLeft + 88f
-    val textWidth = (cardRight - textLeft - 64f).toInt()
-
-    val authorPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        color = orange
-        textSize = 44f
-        typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
-    }
-    canvas.drawText(authorName.take(28), textLeft, cardTop + 112f, authorPaint)
-
-    if (photoPreview != null) {
-        val photoRect = RectF(textLeft, cardTop + 150f, cardRight - 64f, cardTop + 640f)
-        val clip = Path().apply { addRoundRect(photoRect, 24f, 24f, Path.Direction.CW) }
-        val sourceRatio = photoPreview.width.toFloat() / photoPreview.height.coerceAtLeast(1)
-        val targetRatio = photoRect.width() / photoRect.height()
-        val src = if (sourceRatio > targetRatio) {
-            val cropWidth = (photoPreview.height * targetRatio).toInt().coerceIn(1, photoPreview.width)
-            val left = (photoPreview.width - cropWidth) / 2
-            Rect(left, 0, left + cropWidth, photoPreview.height)
-        } else {
-            val cropHeight = (photoPreview.width / targetRatio).toInt().coerceIn(1, photoPreview.height)
-            val top = (photoPreview.height - cropHeight) / 2
-            Rect(0, top, photoPreview.width, top + cropHeight)
-        }
+    val face = RectF(left + pad, top + 28f, left + pad + 76f, top + 104f)
+    paint.color = orange
+    canvas.drawOval(face, paint)
+    if (avatar != null) {
+        val side = minOf(avatar.width, avatar.height)
+        val x = (avatar.width - side) / 2
+        val y = (avatar.height - side) / 2
         canvas.save()
-        canvas.clipPath(clip)
-        canvas.drawBitmap(photoPreview, src, photoRect, Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG))
+        canvas.clipPath(Path().apply { addOval(face, Path.Direction.CW) })
+        canvas.drawBitmap(avatar, Rect(x, y, x + side, y + side), face, paint)
+        canvas.restore()
+    } else {
+        paint.color = ivory
+        paint.textSize = 32f
+        paint.textAlign = Paint.Align.CENTER
+        canvas.drawText(authorName.trim().take(1).uppercase(), face.centerX(), face.centerY() + 11f, paint)
+    }
+    paint.textAlign = Paint.Align.LEFT
+    paint.color = ebony
+    paint.textSize = 40f
+    paint.typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
+    val namePaint = TextPaint(paint)
+    val label = android.text.TextUtils.ellipsize(authorName, namePaint, right - face.right - 64f,
+        android.text.TextUtils.TruncateAt.END)
+    canvas.drawText(label.toString(), face.right + 24f, top + 80f, paint)
+    paint.typeface = Typeface.DEFAULT
+
+    if (hasMedia) {
+        val frame = RectF(left + pad, top + header, right - pad, top + header + mediaHeight)
+        paint.color = ebony
+        canvas.drawRoundRect(frame, 22f, 22f, paint)
+        if (photoPreview != null && !hidden) {
+            // Contain, never crop the artwork or change its aspect ratio.
+            val scale = minOf(frame.width() / photoPreview.width, frame.height() / photoPreview.height)
+            val w = photoPreview.width * scale
+            val h = photoPreview.height * scale
+            val target = RectF(frame.centerX() - w / 2, frame.centerY() - h / 2,
+                frame.centerX() + w / 2, frame.centerY() + h / 2)
+            canvas.save()
+            canvas.clipPath(Path().apply { addRoundRect(frame, 22f, 22f, Path.Direction.CW) })
+            canvas.drawBitmap(photoPreview, null, target, paint)
+            canvas.restore()
+        }
+        if (video && !hidden) {
+            paint.color = AndroidColor.argb(190, 41, 43, 42)
+            canvas.drawCircle(frame.centerX(), frame.centerY(), 54f, paint)
+            paint.color = ivory
+            canvas.drawPath(Path().apply {
+                moveTo(frame.centerX() - 15f, frame.centerY() - 24f)
+                lineTo(frame.centerX() + 25f, frame.centerY())
+                lineTo(frame.centerX() - 15f, frame.centerY() + 24f)
+                close()
+            }, paint)
+        } else if (hidden) {
+            paint.color = ivory
+            paint.textSize = 78f
+            paint.textAlign = Paint.Align.CENTER
+            canvas.drawText("!", frame.centerX(), frame.centerY() + 26f, paint)
+            paint.textAlign = Paint.Align.LEFT
+        }
+    }
+    layout?.let {
+        canvas.save()
+        canvas.translate(left + pad, top + header + mediaHeight + 20f)
+        it.draw(canvas)
         canvas.restore()
     }
-
-    val bodyPaint = TextPaint(Paint.ANTI_ALIAS_FLAG).apply {
-        color = ebony
-        textSize = 42f
-    }
-    val hasPhoto = photoPreview != null
-    val snippet = content.trim().take(if (hasPhoto) 220 else 280).ifEmpty { "Nostr" }
-    val bodyTop = if (hasPhoto) cardTop + 660f else cardTop + 176f
-    val staticLayout = StaticLayout.Builder.obtain(snippet, 0, snippet.length, bodyPaint, textWidth)
-        .setLineSpacing(10f, 1f)
-        .setEllipsize(android.text.TextUtils.TruncateAt.END)
-        .setMaxLines(if (hasPhoto) 6 else 12)
-        .build()
-    canvas.save()
-    canvas.translate(textLeft, bodyTop)
-    staticLayout.draw(canvas)
-    canvas.restore()
-
-    val footerPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        color = ivoryMuted
-        textSize = 28f
-    }
-    canvas.drawText(footer, textLeft, cardBottom - 60f, footerPaint)
-
+    paint.color = muted
+    paint.textSize = 27f
+    canvas.drawText(footer, left + pad, bottom - 28f, paint)
     val out = ByteArrayOutputStream()
-    bitmap.compress(Bitmap.CompressFormat.JPEG, 90, out)
-    val area = StoryArea(
-        left = cardLeft / width.toDouble(),
-        top = cardTop / height.toDouble(),
-        width = (cardRight - cardLeft) / width.toDouble(),
-        height = (cardBottom - cardTop) / height.toDouble()
-    )
+    bitmap.compress(Bitmap.CompressFormat.JPEG, 91, out)
+    val area = StoryArea(left / width.toDouble(), top / height.toDouble(),
+        (right - left) / width.toDouble(), cardHeight / height.toDouble())
     return Triple(bitmap, out.toByteArray(), area)
 }

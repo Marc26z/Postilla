@@ -29,3 +29,9 @@ AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
 LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
+
+
+MiaLuna — https://github.com/Lwb89dev/mialuna
+Reference commit: f98e8cdb64685974cdd9cfa77dd9e47cbc87d215
+Story quote-card layout and video still fallback inspired by MiaLuna; independently implemented in Kotlin/Android Canvas.
+MIT License — Copyright (c) 2026 Mialuna contributors.

@@ -93,6 +93,7 @@ import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -216,7 +217,10 @@ fun MarketplaceScreen(
     val listings by viewModel.listings.collectAsState()
     val sellerInventory by viewModel.sellerInventory.collectAsState()
     val sellerInventoryLoaded by viewModel.sellerInventoryLoaded.collectAsState()
-    val selectedScope by viewModel.scope.collectAsState()
+    var selectedScope by rememberSaveable { mutableStateOf(MarketplaceScope.MINE) }
+    val inventorySeller = sellerPubkey ?: userPubkey?.takeIf { selectedScope == MarketplaceScope.MINE }
+    val embeddedStorefront = sellerPubkey == null && inventorySeller != null
+    val scopedFollowed = if (selectedScope == MarketplaceScope.FOLLOWING && sellerPubkey == null) followedPubkeys else emptyList()
     val searchQuery by viewModel.searchQuery.collectAsState()
     val selectedCategory by viewModel.selectedCategory.collectAsState()
     val categories by viewModel.availableCategories.collectAsState()
@@ -229,37 +233,37 @@ fun MarketplaceScreen(
     val loading by viewModel.loading.collectAsState()
     val error by viewModel.error.collectAsState()
     val naddrLookup by viewModel.naddrLookupState.collectAsState()
-    val sellerProfileVersion by remember(eventRepository, sellerPubkey) {
-        eventRepository.profileVersionFor(sellerPubkey.orEmpty())
+    val sellerProfileVersion by remember(eventRepository, inventorySeller) {
+        eventRepository.profileVersionFor(inventorySeller.orEmpty())
     }.collectAsState(initial = 0)
-    val sellerProfile = remember(eventRepository, sellerPubkey, sellerProfileVersion) {
-        sellerPubkey?.let { eventRepository.getProfileData(it) }
+    val sellerProfile = remember(eventRepository, inventorySeller, sellerProfileVersion) {
+        inventorySeller?.let { eventRepository.getProfileData(it) }
     }
-    LaunchedEffect(sellerPubkey) {
-        sellerPubkey?.let { eventRepository.requestProfileIfMissing(it) }
+    LaunchedEffect(inventorySeller) {
+        inventorySeller?.let { eventRepository.requestProfileIfMissing(it) }
     }
     val storefrontDisplayName = sellerProfile?.displayString?.takeIf { it.isNotBlank() } ?: sellerName
     val marketplaceHapticView = LocalView.current
     // "More" is a filter/action menu, not a browsing section; swipe only across real scopes.
     val marketplaceNavigationIndex = when (selectedScope) {
-        MarketplaceScope.ALL -> 0
+        MarketplaceScope.MINE -> 0
         MarketplaceScope.FOLLOWING -> 1
-        MarketplaceScope.MINE -> 2
+        MarketplaceScope.ALL -> 2
     }
     val onMarketplaceSwipeSelection: (Int) -> Unit = { index ->
         moreMenuExpanded = false
         categoriesMenuExpanded = false
         locationsMenuExpanded = false
         when (index) {
-            0 -> viewModel.setScope(MarketplaceScope.ALL)
-            1 -> viewModel.setScope(MarketplaceScope.FOLLOWING)
-            2 -> viewModel.setScope(MarketplaceScope.MINE)
+            0 -> run { selectedScope = MarketplaceScope.MINE }
+            1 -> run { selectedScope = MarketplaceScope.FOLLOWING }
+            2 -> run { selectedScope = MarketplaceScope.ALL }
         }
     }
-    var storefrontRating by remember(sellerPubkey) { mutableStateOf<SellerReviewSummary?>(null) }
+    var storefrontRating by remember(inventorySeller) { mutableStateOf<SellerReviewSummary?>(null) }
 
-    LaunchedEffect(sellerPubkey, sellerInventory, relayPool, eventRepository) {
-        if (sellerPubkey == null) {
+    LaunchedEffect(inventorySeller, sellerInventory, relayPool, eventRepository) {
+        if (inventorySeller == null) {
             storefrontRating = null
             return@LaunchedEffect
         }
@@ -272,7 +276,7 @@ fun MarketplaceScreen(
         storefrontRating = try {
             withContext(Dispatchers.IO) {
                 MarketplaceReviewRepository(relayPool, eventRepository)
-                    .fetchSellerReviews(sellerPubkey, sellerInventory)
+                    .fetchSellerReviews(inventorySeller, sellerInventory.filter { it.pubkey == inventorySeller })
             }
         } catch (cancelled: kotlinx.coroutines.CancellationException) {
             throw cancelled
@@ -285,34 +289,34 @@ fun MarketplaceScreen(
         viewModel.resolveMarketplaceNaddrQuery(searchQuery, eventRepository)
     }
 
-    LaunchedEffect(selectedScope, followedPubkeys, userPubkey, sellerPubkey, relayListRepository) {
-        viewModel.load(selectedScope, relayPool, eventRepository, followedPubkeys, userPubkey, relayListRepository, sellerPubkey)
+    LaunchedEffect(selectedScope, scopedFollowed, userPubkey, inventorySeller, relayListRepository) {
+        viewModel.load(selectedScope, relayPool, eventRepository, scopedFollowed, userPubkey, relayListRepository, inventorySeller)
     }
 
-    var storefrontWatchlists by remember(sellerPubkey, userPubkey) {
+    var storefrontWatchlists by remember(inventorySeller, userPubkey) {
         mutableStateOf<Map<String, MarketplaceWatchlistSnapshot>>(emptyMap())
     }
-    LaunchedEffect(sellerPubkey, userPubkey, eventRepository, relayPool) {
-        if (sellerPubkey == null || userPubkey == null || sellerPubkey != userPubkey) {
+    LaunchedEffect(inventorySeller, userPubkey, eventRepository, relayPool, embeddedStorefront) {
+        if (inventorySeller == null || userPubkey == null || inventorySeller != userPubkey) {
             storefrontWatchlists = emptyMap()
             return@LaunchedEffect
         }
 
-        val cachedEvents = withContext(Dispatchers.IO) {
-            eventRepository.getRecentMarketplaceWatchlistEvents(limit = 5000)
-        }
-        val latestByAuthor = mutableMapOf<String, MarketplaceWatchlistSnapshot>()
-        cachedEvents.forEach { candidate ->
-            val set = Nip51.parseBookmarkSet(candidate) ?: return@forEach
-            val previous = latestByAuthor[candidate.pubkey]
-            if (previous == null || candidate.created_at > previous.createdAt) {
-                latestByAuthor[candidate.pubkey] = MarketplaceWatchlistSnapshot(
-                    createdAt = candidate.created_at,
-                    coordinates = set.coordinates
-                )
+        val latestByAuthor = withContext(Dispatchers.IO) {
+            val result = mutableMapOf<String, MarketplaceWatchlistSnapshot>()
+            eventRepository.getRecentMarketplaceWatchlistEvents(limit = 5000).forEach { candidate ->
+                val set = Nip51.parseBookmarkSet(candidate) ?: return@forEach
+                val previous = result[candidate.pubkey]
+                if (previous == null || candidate.created_at > previous.createdAt) {
+                    result[candidate.pubkey] = MarketplaceWatchlistSnapshot(candidate.created_at, set.coordinates)
+                }
             }
+            result
         }
         storefrontWatchlists = latestByAuthor
+        // Opening My listings must not start a global watchlist subscription.
+        // The dedicated storefront retains its explicit live interest lookup.
+        if (embeddedStorefront) return@LaunchedEffect
 
         val marketplaceRelayUrls = (MarketplaceRelays.READ + MarketplaceRelays.WRITE).distinct()
         val targets = (
@@ -320,7 +324,7 @@ fun MarketplaceScreen(
                 RelayConfig.DEFAULT_INDEXER_RELAYS +
                 marketplaceRelayUrls
             ).distinct()
-        val subId = "marketplace-storefront-interests-" + sellerPubkey.take(12)
+        val subId = "marketplace-storefront-interests-" + inventorySeller.take(12)
         val collector = launch(start = CoroutineStart.UNDISPATCHED) {
             relayPool.relayEvents
                 .filter { it.subscriptionId == subId }
@@ -366,28 +370,32 @@ fun MarketplaceScreen(
         }
     }
 
-    val storefrontSoldCount = remember(sellerInventory, sellerPubkey, sellerInventoryLoaded) {
+    val storefrontSoldCount = remember(sellerInventory, inventorySeller, sellerInventoryLoaded) {
         if (!sellerInventoryLoaded && sellerInventory.isEmpty()) null else
             sellerInventory.count { event ->
-                sellerPubkey != null &&
-                    event.pubkey == sellerPubkey &&
+                inventorySeller != null &&
+                    event.pubkey == inventorySeller &&
                     Nip99.status(event) != "hidden" &&
                     Nip99.availability(event).state == Nip99.AvailabilityState.SOLD_OUT
             }
     }
-    val storefrontFirstListingYear = remember(sellerInventory, sellerPubkey) {
-        firstMarketplaceListingYear(sellerInventory, sellerPubkey)
+    val storefrontFirstListingYear = remember(sellerInventory, inventorySeller) {
+        firstMarketplaceListingYear(sellerInventory, inventorySeller)
     }
 
-    val storefrontBookmarkCounts = remember(listings, storefrontWatchlists, sellerPubkey, userPubkey) {
-        if (sellerPubkey == null || userPubkey == null || sellerPubkey != userPubkey) {
+    val storefrontBookmarkCounts = remember(listings, storefrontWatchlists, inventorySeller, userPubkey) {
+        if (inventorySeller == null || userPubkey == null || inventorySeller != userPubkey) {
             emptyMap()
         } else {
+            val counts = mutableMapOf<String, Int>()
+            storefrontWatchlists.forEach { (author, snapshot) ->
+                if (author != inventorySeller) snapshot.coordinates.forEach { coordinate ->
+                    counts[coordinate] = (counts[coordinate] ?: 0) + 1
+                }
+            }
             listings.associate { listing ->
                 val address = Nip99.addressTag(listing)
-                address to storefrontWatchlists.count { (author, snapshot) ->
-                    author != listing.pubkey && address in snapshot.coordinates
-                }
+                address to (counts[address] ?: 0)
             }
         }
     }
@@ -420,7 +428,7 @@ fun MarketplaceScreen(
                 actions = {
                     IconButton(
                         onClick = {
-                            viewModel.load(selectedScope, relayPool, eventRepository, followedPubkeys, userPubkey, relayListRepository, sellerPubkey)
+                            viewModel.load(selectedScope, relayPool, eventRepository, scopedFollowed, userPubkey, relayListRepository, inventorySeller)
                         },
                         enabled = !loading
                     ) {
@@ -487,25 +495,25 @@ fun MarketplaceScreen(
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         MarketplaceNavigationButton(
-                            icon = Icons.Outlined.Storefront,
-                            label = stringResource(R.string.marketplace_all),
-                            selected = selectedScope == MarketplaceScope.ALL,
+                            icon = Icons.Filled.BookmarkBorder,
+                            label = stringResource(R.string.marketplace_mine),
+                            selected = selectedScope == MarketplaceScope.MINE,
                             modifier = Modifier.weight(1f),
-                            onClick = { viewModel.setScope(MarketplaceScope.ALL) }
+                            onClick = { run { selectedScope = MarketplaceScope.MINE } }
                         )
                         MarketplaceNavigationButton(
                             icon = Icons.Filled.FavoriteBorder,
                             label = stringResource(R.string.marketplace_following),
                             selected = selectedScope == MarketplaceScope.FOLLOWING,
                             modifier = Modifier.weight(1f),
-                            onClick = { viewModel.setScope(MarketplaceScope.FOLLOWING) }
+                            onClick = { run { selectedScope = MarketplaceScope.FOLLOWING } }
                         )
                         MarketplaceNavigationButton(
-                            icon = Icons.Filled.BookmarkBorder,
-                            label = stringResource(R.string.marketplace_mine),
-                            selected = selectedScope == MarketplaceScope.MINE,
+                            icon = Icons.Outlined.Storefront,
+                            label = stringResource(R.string.marketplace_all),
+                            selected = selectedScope == MarketplaceScope.ALL,
                             modifier = Modifier.weight(1f),
-                            onClick = { viewModel.setScope(MarketplaceScope.MINE) }
+                            onClick = { run { selectedScope = MarketplaceScope.ALL } }
                         )
                         Box(modifier = Modifier.weight(1f)) {
                             MarketplaceNavigationButton(
@@ -774,6 +782,17 @@ fun MarketplaceScreen(
                     )
                 }
             }
+            if (embeddedStorefront) {
+                item(key = "embedded-storefront-header") {
+                    StorefrontHeader(
+                        bannerUrl = sellerProfile?.banner,
+                        pictureUrl = sellerProfile?.picture,
+                        soldCount = storefrontSoldCount,
+                        firstListingYear = storefrontFirstListingYear,
+                        rating = storefrontRating
+                    )
+                }
+            }
             when (val lookup = naddrLookup) {
                 MarketplaceNaddrLookupState.Loading -> item(key = "marketplace-naddr-loading") {
                     Box(
@@ -855,7 +874,7 @@ fun MarketplaceScreen(
                                     else stringResource(R.string.marketplace_empty),
                                     color = MaterialTheme.colorScheme.onSurfaceVariant
                                 )
-                                if (sellerPubkey != null && canCreateListing && searchQuery.isBlank() && selectedCategory == null) {
+                                if (inventorySeller != null && canCreateListing && searchQuery.isBlank() && selectedCategory == null) {
                                     OutlinedButton(onClick = onCreateListing) {
                                         Icon(Icons.Default.Add, contentDescription = null)
                                         Spacer(Modifier.width(8.dp))

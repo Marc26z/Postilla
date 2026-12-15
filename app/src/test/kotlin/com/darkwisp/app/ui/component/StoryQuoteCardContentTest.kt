@@ -55,4 +55,15 @@ class StoryQuoteCardContentTest {
 
         assertEquals(event.content, stripStoryMediaLinksForQuoteCard(event))
     }
+    @Test
+    fun findsTaggedVideoAndRejectsLocalAddress() {
+        val event = NostrEvent(
+            id = "a".repeat(64), pubkey = "b".repeat(64), created_at = 1L,
+            kind = 1, tags = listOf(listOf("imeta", "url https://cdn.example/video", "m video/mp4")),
+            content = "video", sig = ""
+        )
+        assertEquals("https://cdn.example/video", storyQuoteVideoUrl(event))
+        assertEquals(null, storyQuoteVideoUrl(event.copy(tags = emptyList(), content = "https://127.0.0.1/movie.mp4")))
+        assertEquals("https://cdn.example/movie.mp4?x=1", storyQuoteVideoUrl(event.copy(tags = emptyList(), content = "https://cdn.example/movie.mp4?x=1")))
+    }
 }
