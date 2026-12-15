@@ -1903,9 +1903,7 @@
     <string name="nip17_private_activity">New private activity</string>
     <string name="image_opt_title">Optimize image</string>
     <string name="image_opt_original">Original</string>
-    <string name="image_opt_lossless">Lossless WebP</string>
     <string name="image_opt_balanced">Optimized · WebP 92</string>
-    <string name="image_opt_light">Light · WebP 80</string>
     <string name="image_opt_calculating">Calculating size…</string>
     <string name="image_opt_unavailable">Size preview unavailable; unsupported images stay original.</string>
     <string name="image_opt_size">First image: %1$s → %2$s</string>

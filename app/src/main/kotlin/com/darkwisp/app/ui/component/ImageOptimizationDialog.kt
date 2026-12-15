@@ -37,7 +37,7 @@ fun ImageOptimizationDialog(uris: List<Uri>, onDismiss: () -> Unit,
     val prefs = remember(context) { context.getSharedPreferences("postilla_image_optimization", 0) }
     val modes = ImageOptimizationMode.entries
     var mode by remember(uris) {
-        mutableStateOf(modes.firstOrNull { it.name == prefs.getString("mode", null) } ?: ImageOptimizationMode.BALANCED)
+        mutableStateOf(ImageOptimizationMode.fromSavedPreference(prefs.getString("mode", null)))
     }
     val first = remember(uris) { uris.firstOrNull { context.contentResolver.getType(it)?.let { mime -> mime.startsWith("image/") && mime != "image/gif" } == true } }
     var preview by remember(uris, mode) { mutableStateOf<Pair<Int, ImageOptimizationOutcome>?>(null) }
@@ -62,9 +62,7 @@ fun ImageOptimizationDialog(uris: List<Uri>, onDismiss: () -> Unit,
     }
     val label = when (mode) {
         ImageOptimizationMode.ORIGINAL -> R.string.image_opt_original
-        ImageOptimizationMode.LOSSLESS -> R.string.image_opt_lossless
         ImageOptimizationMode.BALANCED -> R.string.image_opt_balanced
-        ImageOptimizationMode.LIGHT -> R.string.image_opt_light
         ImageOptimizationMode.STORY_SIZE -> R.string.image_opt_story_size
     }
     AlertDialog(onDismissRequest = onDismiss, title = { Text(stringResource(R.string.image_opt_title)) },

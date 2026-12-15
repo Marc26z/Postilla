@@ -1568,9 +1568,7 @@
     <string name="nip17_private_activity">Nieuwe privéactiviteit</string>
     <string name="image_opt_title">Afbeelding optimaliseren</string>
     <string name="image_opt_original">Origineel</string>
-    <string name="image_opt_lossless">Verliesvrij WebP</string>
     <string name="image_opt_balanced">Geoptimaliseerd · WebP 92</string>
-    <string name="image_opt_light">Licht · WebP 80</string>
     <string name="image_opt_calculating">Grootte berekenen…</string>
     <string name="image_opt_unavailable">Geen groottevoorbeeld beschikbaar; niet-ondersteunde afbeeldingen blijven origineel.</string>
     <string name="image_opt_size">Eerste afbeelding: %1$s → %2$s</string>

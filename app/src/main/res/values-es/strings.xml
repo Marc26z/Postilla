@@ -1623,9 +1623,7 @@
     <string name="nip17_private_activity">Nueva actividad privada</string>
     <string name="image_opt_title">Optimizar imagen</string>
     <string name="image_opt_original">Original</string>
-    <string name="image_opt_lossless">WebP sin pérdida</string>
     <string name="image_opt_balanced">Optimizada · WebP 92</string>
-    <string name="image_opt_light">Ligera · WebP 80</string>
     <string name="image_opt_calculating">Calculando tamaño…</string>
     <string name="image_opt_unavailable">Vista previa no disponible; las imágenes no compatibles conservan el original.</string>
     <string name="image_opt_size">Primera imagen: %1$s → %2$s</string>

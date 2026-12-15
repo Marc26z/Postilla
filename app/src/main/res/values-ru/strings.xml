@@ -1529,9 +1529,7 @@
     <string name="nip17_private_activity">Новая приватная активность</string>
     <string name="image_opt_title">Оптимизация изображения</string>
     <string name="image_opt_original">Оригинал</string>
-    <string name="image_opt_lossless">WebP без потерь</string>
     <string name="image_opt_balanced">Оптимизация · WebP 92</string>
-    <string name="image_opt_light">Лёгкий · WebP 80</string>
     <string name="image_opt_calculating">Расчёт размера…</string>
     <string name="image_opt_unavailable">Предпросмотр размера недоступен; неподдерживаемые изображения остаются оригинальными.</string>
     <string name="image_opt_size">Первое изображение: %1$s → %2$s</string>

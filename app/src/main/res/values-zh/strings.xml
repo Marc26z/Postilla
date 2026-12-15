@@ -1569,9 +1569,7 @@
     <string name="nip17_private_activity">新的私密动态</string>
     <string name="image_opt_title">优化图片</string>
     <string name="image_opt_original">原图</string>
-    <string name="image_opt_lossless">无损 WebP</string>
     <string name="image_opt_balanced">优化 · WebP 92</string>
-    <string name="image_opt_light">轻量 · WebP 80</string>
     <string name="image_opt_calculating">正在计算大小…</string>
     <string name="image_opt_unavailable">无法预览大小；不支持的图片将保留原图。</string>
     <string name="image_opt_size">首张图片：%1$s → %2$s</string>
