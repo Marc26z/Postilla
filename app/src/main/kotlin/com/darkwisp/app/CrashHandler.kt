@@ -77,6 +77,8 @@ object CrashHandler {
                 message.startsWith("minWidth must be") ||
                 message.startsWith("minHeight must be") -> "layout_constraints_invalid"
             message.startsWith("aspectRatio") || message.startsWith("aspect ratio") -> "layout_aspect_ratio"
+            message == "Addressable event requires a d-tag" ||
+                message == "Invalid event kind" -> "nostr_address_encoding"
             else -> null
         }
     }

@@ -1870,15 +1870,17 @@ private fun CurationSetCard(
     }
     val curation = remember(event) { event?.let(Nip51::parseCurationSet) }
     val address = remember(author, dTag, relayHints) {
-        Nip19.naddrEncode(dTag, author, Nip51.KIND_CURATION_SET, relayHints)
+        Nip19.naddrEncodeForPreview(dTag, author, Nip51.KIND_CURATION_SET, relayHints)
     }
     Surface(
         shape = RoundedCornerShape(12.dp),
         border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
         color = MaterialTheme.colorScheme.surface,
-        modifier = Modifier.fillMaxWidth().padding(vertical = 6.dp).clickable {
-            if (onCurationClick != null) onCurationClick(author, dTag, relayHints)
-            else uriHandler.openUri("https://njump.me/" + address)
+        modifier = Modifier.fillMaxWidth().padding(vertical = 6.dp).clickable(enabled = address != null) {
+            if (address != null) {
+                if (onCurationClick != null) onCurationClick(author, dTag, relayHints)
+                else uriHandler.openUri("https://njump.me/" + address)
+            }
         }
     ) {
         if (curation?.image != null) {
@@ -1950,15 +1952,17 @@ private fun GenericAddressableCard(
             ?.takeIf { it.startsWith("https://") || it.startsWith("http://") }
     }
     val address = remember(kind, author, dTag, relayHints) {
-        Nip19.naddrEncode(dTag, author, kind, relayHints)
+        Nip19.naddrEncodeForPreview(dTag, author, kind, relayHints)
     }
     Surface(
         shape = RoundedCornerShape(12.dp),
         border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
         color = MaterialTheme.colorScheme.surface,
-        modifier = Modifier.fillMaxWidth().padding(vertical = 6.dp).clickable {
-            if (onAddressClick != null) onAddressClick(kind, author, dTag)
-            else uriHandler.openUri("https://njump.me/" + address)
+        modifier = Modifier.fillMaxWidth().padding(vertical = 6.dp).clickable(enabled = address != null) {
+            if (address != null) {
+                if (onAddressClick != null) onAddressClick(kind, author, dTag)
+                else uriHandler.openUri("https://njump.me/" + address)
+            }
         }
     ) {
         Column {

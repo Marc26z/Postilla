@@ -29,7 +29,8 @@ object Nip19 {
         kind: Int,
         relays: List<String> = emptyList()
     ): String {
-        require(dTag.isNotBlank()) { "Addressable event requires a d-tag" }
+        // NIP-19 permits an empty type-0 identifier for normal replaceable events.
+        // Preserve addressable identifiers exactly, including empty or whitespace values.
         require(kind >= 0) { "Invalid event kind" }
         val kindBytes = byteArrayOf(
             (kind shr 24).toByte(),
@@ -44,6 +45,24 @@ object Nip19 {
             addTlv(0x03, kindBytes)
         }
         return bech32Encode("naddr", tlv)
+    }
+
+    /**
+     * Non-throwing address encoding for remote content previews. Validate the
+     * one-byte TLV lengths and public key without changing the event coordinate.
+     * Invalid references stay non-clickable rather than crashing composition.
+     */
+    internal fun naddrEncodeForPreview(
+        dTag: String,
+        authorHex: String,
+        kind: Int,
+        relays: List<String> = emptyList()
+    ): String? {
+        if (kind < 0 || authorHex.length != 64 ||
+            !authorHex.all { it in '0'..'9' || it in 'a'..'f' || it in 'A'..'F' }) return null
+        if (dTag.toByteArray(Charsets.UTF_8).size > 255 ||
+            relays.any { it.toByteArray(Charsets.UTF_8).size > 255 }) return null
+        return naddrEncode(dTag, authorHex, kind, relays)
     }
 
     fun neventEncode(eventId: ByteArray, relays: List<String> = emptyList(), author: ByteArray? = null): String {
