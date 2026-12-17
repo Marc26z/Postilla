@@ -1648,4 +1648,6 @@
     <string name="postilla_favorite_relays_unavailable">Buscando la lista compartida. Puede que no esté disponible en los relays actuales.</string>
     <string name="postilla_favorite_relays_no_public">No hay relays públicos en esta lista.</string>
     <string name="postilla_favorite_relays_preview_limit">Se muestran los primeros 100 relays públicos.</string>
+    <string name="safe_start_test_title">Probar inicio seguro (Preview)</string>
+    <string name="safe_start_test_message">Prueba de la pantalla de recuperación. No se ha provocado ningún cierre ni se han borrado datos. Elige el inicio normal para terminar la prueba.</string>
 </resources>

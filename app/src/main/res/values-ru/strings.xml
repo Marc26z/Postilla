@@ -1554,4 +1554,6 @@
     <string name="postilla_favorite_relays_unavailable">Поиск общего списка. Возможно, он недоступен на текущих ретрансляторах.</string>
     <string name="postilla_favorite_relays_no_public">В этом списке нет общедоступных ретрансляторов.</string>
     <string name="postilla_favorite_relays_preview_limit">Показаны первые 100 общедоступных ретрансляторов.</string>
+    <string name="safe_start_test_title">Проверить безопасный запуск (Preview)</string>
+    <string name="safe_start_test_message">Проверка экрана восстановления. Сбой не вызывался, данные не удалялись. Выберите обычный запуск для завершения проверки.</string>
 </resources>

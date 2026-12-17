@@ -45,8 +45,24 @@ internal object SafeStartupGuard {
         if (normalToken === token) normalToken = null
     }
 
+    fun isPreviewTest(context: Context): Boolean =
+        BuildConfig.BUILD_TYPE == "staging" && runCatching {
+            context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+                .getInt("preview_test_version", -1) == BuildConfig.VERSION_CODE
+        }.getOrDefault(false)
+
     fun shouldRecover(context: Context): Boolean =
-        runCatching { read(context).shouldRecover(BuildConfig.VERSION_CODE) }.getOrDefault(false)
+        isPreviewTest(context) ||
+            runCatching { read(context).shouldRecover(BuildConfig.VERSION_CODE) }.getOrDefault(false)
+
+    /** Explicit local UI test, not a fatal crash or a synthetic crash report. */
+    fun requestPreviewTest(context: Context): Boolean {
+        if (BuildConfig.BUILD_TYPE != "staging") return false
+        return runCatching {
+            context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit()
+                .putInt("preview_test_version", BuildConfig.VERSION_CODE).commit()
+        }.getOrDefault(false)
+    }
 
     @Synchronized
     fun recordFatalCrash(context: Context) {
@@ -60,7 +76,13 @@ internal object SafeStartupGuard {
 
     fun requestNormalRetry(context: Context): Boolean =
         runCatching {
-            persist(context, read(context).afterRetry(BuildConfig.VERSION_CODE, System.currentTimeMillis()))
+            if (isPreviewTest(context)) {
+                // Testing the screen must not prime or reset real crash counters.
+                context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit()
+                    .remove("preview_test_version").commit()
+            } else {
+                persist(context, read(context).afterRetry(BuildConfig.VERSION_CODE, System.currentTimeMillis()))
+            }
         }.getOrDefault(false)
 
     private fun read(context: Context): CrashLoopState {

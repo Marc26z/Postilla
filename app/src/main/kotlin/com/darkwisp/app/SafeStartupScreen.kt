@@ -83,7 +83,8 @@ internal fun MainActivity.showSafeStartupScreen() {
     }
     addText(getString(R.string.app_name), 20f, true)
     addText(getString(R.string.safe_start_title), 26f, true)
-    addText(getString(R.string.safe_start_message), 16f)
+    addText(getString(if (SafeStartupGuard.isPreviewTest(this)) R.string.safe_start_test_message
+        else R.string.safe_start_message), 16f)
     addButton(R.string.safe_start_retry, primary = true) {
         if (SafeStartupGuard.requestNormalRetry(this)) {
             // Reset only the task/intent, not app storage or accounts.

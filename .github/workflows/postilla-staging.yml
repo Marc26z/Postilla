@@ -168,6 +168,19 @@ jobs:
           cp "$APK" unsigned.apk
           cp "$RUNNER_TEMP/postilla-runtime-dependencies.txt" runtime-dependencies.txt
 
+      - name: Record R8 identity and optionally encrypt mapping
+        env:
+          POSTILLA_R8_RECIPIENT_CERT_PEM: ${{ vars.POSTILLA_R8_RECIPIENT_CERT_PEM }}
+        run: bash scripts/ci/archive-r8-mapping.sh staging app/build/outputs/mapping/staging/mapping.txt unsigned.apk r8-diagnostics
+
+      - name: Upload R8 provenance and encrypted mapping if configured
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: postilla-staging-r8-${{ github.run_attempt }}
+          path: r8-diagnostics/
+          if-no-files-found: error
+          retention-days: 90
+
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: unsigned-input-DOES-NOT-INSTALL
@@ -286,6 +299,25 @@ jobs:
         uses: actions/attest-build-provenance@e8998f949152b193b063cb0ec769d69d929409be # v2
         with:
           subject-path: Postilla-Preview-v${{ needs.build.outputs.version }}.apk
+
+      - name: Bind signed Preview digest to unsigned build
+        env:
+          UNSIGNED_SHA: ${{ needs.build.outputs.digest }}
+          VERSION_NAME: ${{ needs.build.outputs.version }}
+          VERSION_CODE: ${{ needs.build.outputs.code }}
+        run: |
+          set -euo pipefail
+          printf 'commit=%s\nrun=%s\nattempt=%s\nversion=%s\nversion_code=%s\nunsigned_apk_sha256=%s\nsigned_apk_sha256=%s\n' \
+            "$GITHUB_SHA" "$GITHUB_RUN_ID" "$GITHUB_RUN_ATTEMPT" "$VERSION_NAME" "$VERSION_CODE" "$UNSIGNED_SHA" \
+            "$(sha256sum app-staging.apk | cut -d' ' -f1)" > staging-provenance.txt
+
+      - name: Upload signed Preview provenance
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: postilla-staging-provenance-${{ github.run_attempt }}
+          path: staging-provenance.txt
+          if-no-files-found: error
+          retention-days: 90
 
       - name: Upload signed staging APK
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4

@@ -313,6 +313,21 @@ jobs:
 
           sha256sum "$APK" | tee "$RUNNER_TEMP/apk-sha256.txt"
 
+      - name: Record R8 identity and optionally encrypt mapping
+        if: steps.signing.outputs.ready == 'true'
+        env:
+          POSTILLA_R8_RECIPIENT_CERT_PEM: ${{ vars.POSTILLA_R8_RECIPIENT_CERT_PEM }}
+        run: bash scripts/ci/archive-r8-mapping.sh release app/build/outputs/mapping/release/mapping.txt app/build/outputs/apk/release/app-release.apk r8-diagnostics
+
+      - name: Upload R8 provenance and encrypted mapping if configured
+        if: steps.signing.outputs.ready == 'true'
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: postilla-release-r8-${{ github.run_attempt }}
+          path: r8-diagnostics/
+          if-no-files-found: error
+          retention-days: 90
+
       - name: Determine release metadata
         if: steps.signing.outputs.ready == 'true'
         id: release

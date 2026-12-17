@@ -1593,4 +1593,6 @@
     <string name="postilla_favorite_relays_unavailable">De gedeelde lijst wordt opgezocht. Mogelijk is deze niet beschikbaar op de huidige relays.</string>
     <string name="postilla_favorite_relays_no_public">Geen openbare relays in deze lijst.</string>
     <string name="postilla_favorite_relays_preview_limit">De eerste 100 openbare relays worden getoond.</string>
+    <string name="safe_start_test_title">Veilig opstarten testen (Preview)</string>
+    <string name="safe_start_test_message">Test van het herstelscherm. Er is geen crash veroorzaakt en er zijn geen gegevens gewist. Kies normaal opstarten om de test te beëindigen.</string>
 </resources>

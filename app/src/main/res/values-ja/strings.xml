@@ -1646,4 +1646,6 @@
     <string name="postilla_favorite_relays_unavailable">共有リストを検索しています。現在のリレーでは取得できない場合があります。</string>
     <string name="postilla_favorite_relays_no_public">このリストには公開リレーがありません。</string>
     <string name="postilla_favorite_relays_preview_limit">最初の100件の公開リレーを表示しています。</string>
+    <string name="safe_start_test_title">セーフ起動のテスト（Preview）</string>
+    <string name="safe_start_test_message">復旧画面のテストです。クラッシュは発生しておらず、データも消去されていません。通常起動を選んでテストを終了してください。</string>
 </resources>

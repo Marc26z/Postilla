@@ -1,6 +1,7 @@
 package com.darkwisp.app.relay
 
 import android.content.Context
+import android.os.Looper
 import androidx.media3.datasource.okhttp.OkHttpDataSource
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
@@ -255,6 +256,19 @@ object HttpClientFactory {
     }
 
     fun safeShutdownClient(client: OkHttpClient) {
+        // Eviction may close a TLS socket synchronously, and awaitTermination
+        // is blocking. Keep both off the UI thread, even from lifecycle callers.
+        if (Looper.getMainLooper()?.thread === Thread.currentThread()) {
+            thread(name = "postilla-http-shutdown", isDaemon = true) {
+                runCatching { shutdownClientBlocking(client) }
+                    .onFailure { android.util.Log.w("HttpClientFactory", "Client cleanup failed") }
+            }
+            return
+        }
+        shutdownClientBlocking(client)
+    }
+
+    private fun shutdownClientBlocking(client: OkHttpClient) {
         client.dispatcher.cancelAll()
         client.connectionPool.evictAll()
         client.dispatcher.executorService.shutdown()
@@ -264,6 +278,7 @@ object HttpClientFactory {
             }
         } catch (_: InterruptedException) {
             client.dispatcher.executorService.shutdownNow()
+            Thread.currentThread().interrupt()
         }
     }
 

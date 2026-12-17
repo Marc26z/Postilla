@@ -1928,4 +1928,6 @@
     <string name="postilla_favorite_relays_unavailable">Looking up the shared list. It may be unavailable on the current relays.</string>
     <string name="postilla_favorite_relays_no_public">No public relay entries in this list.</string>
     <string name="postilla_favorite_relays_preview_limit">Showing the first 100 public relay entries.</string>
+    <string name="safe_start_test_title">Test safe startup (Preview)</string>
+    <string name="safe_start_test_message">Recovery screen test. No crash was generated and no user data was erased. Choose normal startup to finish the test.</string>
 </resources>
