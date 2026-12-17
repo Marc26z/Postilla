@@ -89,7 +89,8 @@ fun LoadingScreen(
     // Minimum display time
     LaunchedEffect(generation, switching) {
         if (switching) return@LaunchedEffect
-        delay(1500)
+        // Switching an existing account does not need the cold-start splash delay.
+        delay(if (generation > 0) 400L else 1500L)
         minTimeElapsed = true
     }
 
@@ -119,6 +120,12 @@ fun LoadingScreen(
             // Brief settle so "Done" state is visible
             delay(300)
             if (viewModel.accountSwitching.value || generation != viewModel.accountGeneration.value) return@LaunchedEffect
+            viewModel.markLoadingComplete()
+            onReady()
+        } else if (minTimeElapsed && feedReady && feedSettled &&
+            initLoadingState == InitLoadingState.WarmLoading) {
+            // Warm startup has already seeded the current account's cache.
+            // Relay connection and self-data refresh can finish behind the feed.
             viewModel.markLoadingComplete()
             onReady()
         } else if (minTimeElapsed && feed.size >= 5 && feedSettled) {

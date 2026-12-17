@@ -71,19 +71,20 @@ internal fun MediaCarousel(
     // PageSize.Fixed (rather than contentPadding) means the pager naturally
     // snaps the last page flush to the right edge instead of leaving an empty
     // strip after the final image.
-    val peekWidth = 48.dp
     val pageSpacing = 8.dp
 
     BoxWithConstraints(modifier = modifier.fillMaxWidth()) {
-        val tileWidth = maxWidth - peekWidth - pageSpacing
+        if (!constraints.hasBoundedWidth || maxWidth <= 0.dp) return@BoxWithConstraints
+        val tileWidth = mediaCarouselTileWidth(maxWidth.value)
         HorizontalPager(
             state = pagerState,
-            pageSize = PageSize.Fixed(tileWidth),
-            pageSpacing = pageSpacing,
+            pageSize = tileWidth?.let { PageSize.Fixed(it.dp) } ?: PageSize.Fill,
+            pageSpacing = if (tileWidth != null) pageSpacing else 0.dp,
             modifier = Modifier.fillMaxWidth()
         ) { page ->
+            val item = items.getOrNull(page) ?: return@HorizontalPager
             CarouselTile(
-                item = items[page],
+                item = item,
                 eventRepo = eventRepo,
                 authorPubkey = authorPubkey,
                 onTap = { resolvedMeta -> onOpenPager(page, resolvedMeta) }

@@ -53,6 +53,8 @@ object CrashHandler {
                 // Exceptions may contain user data or complete request URLs. Preserve frames only.
                 generateSequence(throwable) { it.cause }.take(8).forEach { error ->
                     appendLine(error.javaClass.name)
+                    // Only fixed categories; never append exception text or event/URL data.
+                    safeCrashCategory(error)?.let { appendLine("Category: $it") }
                     error.stackTrace.take(60).forEach { frame -> appendLine("    at $frame") }
                 }
             }
@@ -60,6 +62,22 @@ object CrashHandler {
             File(context.filesDir, CRASH_LOG_FILE).writeText(log)
         } catch (_: Exception) {
             // Best-effort — don't crash the crash handler
+        }
+    }
+
+    private fun safeCrashCategory(error: Throwable): String? {
+        if (error !is IllegalArgumentException) return null
+        val message = error.message.orEmpty()
+        return when {
+            message.startsWith("Can't represent a width of") ||
+                message.startsWith("Can't represent a height of") ||
+                message.startsWith("Can't represent width of") -> "layout_constraints_range"
+            message.startsWith("maxWidth must be") ||
+                message.startsWith("maxHeight must be") ||
+                message.startsWith("minWidth must be") ||
+                message.startsWith("minHeight must be") -> "layout_constraints_invalid"
+            message.startsWith("aspectRatio") || message.startsWith("aspect ratio") -> "layout_aspect_ratio"
+            else -> null
         }
     }
 

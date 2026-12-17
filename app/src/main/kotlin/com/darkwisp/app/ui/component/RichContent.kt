@@ -2808,11 +2808,9 @@ internal fun InlineVideoPlayerWithFullscreen(
     var loaded by remember(mediaSettings.autoLoadMedia, url) { mutableStateOf(mediaSettings.autoLoadMedia) }
 
     if (!loaded) {
-        val parts = meta.dimension?.split("x")
-        val w = parts?.getOrNull(0)?.toFloatOrNull()
-        val h = parts?.getOrNull(1)?.toFloatOrNull()
-        val ratio = if (w != null && h != null && w > 0f && h > 0f) w / h else 16f / 9f
+        val ratio = (parseAspectRatio(meta.dimension) ?: (16f / 9f)).coerceIn(0.3f, 3f)
         BoxWithConstraints(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+            if (!constraints.hasBoundedWidth || maxWidth <= 0.dp) return@BoxWithConstraints
             val height = if (ratio >= 1f) (maxWidth / ratio).coerceAtMost(500.dp) else 500.dp
             val width = (height * ratio).coerceAtMost(maxWidth)
             Surface(
@@ -2968,6 +2966,7 @@ internal fun InlineVideoPlayerWithFullscreen(
         modifier = Modifier.fillMaxWidth(),
         contentAlignment = Alignment.Center
     ) {
+        if (!constraints.hasBoundedWidth || maxWidth <= 0.dp) return@BoxWithConstraints
         val constrainedRatio = videoAspectRatio.coerceIn(0.3f, 3f)
         val playerWidth = minOf(maxWidth, 500.dp * constrainedRatio)
         val playerHeight = playerWidth / constrainedRatio
@@ -3324,7 +3323,7 @@ private fun InlineVideoPlayer(url: String, modifier: Modifier = Modifier) {
     Box(
         modifier = modifier
             .heightIn(max = 500.dp)
-            .aspectRatio(videoAspectRatio)
+            .aspectRatio(videoAspectRatio.coerceIn(0.3f, 3f))
             .onGloballyPositioned { coordinates ->
                 val bounds = coordinates.boundsInWindow()
                 val viewHeight = view.height.toFloat()
@@ -3466,14 +3465,6 @@ private fun InlineVideoPlayer(url: String, modifier: Modifier = Modifier) {
     }
 }
 
-private fun parseAspectRatio(dim: String?): Float? {
-    if (dim == null) return null
-    val parts = dim.split('x')
-    if (parts.size != 2) return null
-    val w = parts[0].toFloatOrNull() ?: return null
-    val h = parts[1].toFloatOrNull() ?: return null
-    return if (h > 0) w / h else null
-}
 
 private val mediaPlaceholderCache = LruCache<String, BitmapPainter>(200)
 

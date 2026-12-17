@@ -621,6 +621,22 @@ class StartupCoordinator(
 
             val follows: List<String>
 
+            suspend fun seedStartupFeed(authors: List<String>) {
+                val owner = getUserPubkey() ?: return
+                val seedAuthors = authors.toSet() + owner
+                eventPersistence?.let { persistence ->
+                    val cached = withContext(processingContext) {
+                        persistence.seedCache(limit = 2000, authors = seedAuthors)
+                    }
+                    if (cached.isNotEmpty()) {
+                        withContext(processingContext) {
+                            eventRepo.seedFromObjectBox(cached)
+                            eventRepo.rebuildFeedFromCache()
+                        }
+                    }
+                }
+            }
+
             if (isColdStart) {
                 Log.d("StartupCoord", "init: cold start (${cachedFollows.size} cached follows, needsRecompute=${relayScoreBoard.needsRecompute()})")
 
@@ -679,6 +695,12 @@ class StartupCoordinator(
                 // Warm start: connect + background self-data refresh, no discovery UI
                 Log.d("StartupCoord", "init: warm start (${cachedFollows.size} cached follows, scoreboard valid)")
                 feedSub._initLoadingState.value = InitLoadingState.WarmLoading
+                follows = cachedFollows.map { it.pubkey }
+
+                // Populate the new owner's cached feed before the network wait.
+                // Keep self-data/DM subscriptions and relay connection ordering unchanged.
+                feedSub.applyAuthorFilterForFeedType(feedSub.feedType.value)
+                seedStartupFeed(follows)
 
                 relayPool.awaitAnyConnected(minCount = minOf(3, relayCount), timeoutMs = 5_000)
                 // Fire-and-forget self-data refresh — catch exceptions so a self-data failure
@@ -693,8 +715,6 @@ class StartupCoordinator(
                     }
                     awaitEmojiListThenFetchSets()
                 }
-
-                follows = cachedFollows.map { it.pubkey }
             }
 
             // Subscribe feed with current follow list and relay routing.
@@ -706,20 +726,7 @@ class StartupCoordinator(
             // to top up with events newer than the saved since timestamp.
             // Filtered to the current account's follow set so switching accounts never seeds
             // the other account's posts; all query + cache rebuild runs off the main thread.
-            eventPersistence?.let { persistence ->
-                val seedAuthors = (follows.toSet() + listOfNotNull(getUserPubkey()))
-                    .ifEmpty { null }
-                val cached = withContext(processingContext) {
-                    persistence.seedCache(limit = 2000, authors = seedAuthors)
-                }
-                if (cached.isNotEmpty()) {
-                    withContext(processingContext) {
-                        eventRepo.seedFromObjectBox(cached)
-                        eventRepo.rebuildFeedFromCache()
-                    }
-                    Log.d("StartupCoord", "Seeded ${cached.size} events from ObjectBox into feed cache")
-                }
-            }
+            if (isColdStart) seedStartupFeed(follows)
 
             feedSub._initLoadingState.value = InitLoadingState.Subscribing
             feedSub.subscribeFeed()
