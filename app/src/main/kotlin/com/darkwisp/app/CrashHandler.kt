@@ -26,6 +26,7 @@ object CrashHandler {
     fun install(context: Context) {
         defaultHandler = Thread.getDefaultUncaughtExceptionHandler()
         Thread.setDefaultUncaughtExceptionHandler { thread, throwable ->
+            SafeStartupGuard.recordFatalCrash(context)
             writeCrashLog(context, throwable)
             defaultHandler?.uncaughtException(thread, throwable)
         }

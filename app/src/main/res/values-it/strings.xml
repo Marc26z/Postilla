@@ -1908,4 +1908,10 @@
     <string name="image_opt_feed_retry">Ricarica feed</string>
     <string name="image_opt_story_size">Rapida · WebP 80 · max 1920 px</string>
     <string name="image_opt_story_explanation">Come nelle Stories: lato lungo massimo di 1920 px e conversione in sRGB. Il file originale resta intatto.</string>
+    <string name="safe_start_title">Avvio sicuro</string>
+    <string name="safe_start_message">Postilla si è arrestata più volte inaspettatamente. L’interfaccia normale non è stata avviata. Account, impostazioni, messaggi e dati del wallet non sono stati cancellati. Puoi copiare il rapporto diagnostico, se disponibile, oppure riprovare l’avvio normale.</string>
+    <string name="safe_start_retry">Riprova l’avvio normale</string>
+    <string name="safe_start_copy">Copia rapporto diagnostico</string>
+    <string name="safe_start_close">Chiudi Postilla</string>
+    <string name="safe_start_retry_failed">Impossibile salvare lo stato del tentativo. Riprova.</string>
 </resources>

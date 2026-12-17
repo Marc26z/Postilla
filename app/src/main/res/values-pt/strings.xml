@@ -1585,4 +1585,10 @@
     <string name="image_opt_feed_retry">Recarregar feed</string>
     <string name="image_opt_story_size">Rápida · WebP 80 · máx. 1920 px</string>
     <string name="image_opt_story_explanation">Como nas Stories: lado maior até 1920 px e conversão para sRGB. O ficheiro original permanece intacto.</string>
+    <string name="safe_start_title">Inicialização segura</string>
+    <string name="safe_start_message">O Postilla foi encerrado inesperadamente várias vezes. A interface normal não foi iniciada. As suas contas, definições, mensagens e dados da carteira não foram apagados. Copie o relatório de diagnóstico, se disponível, ou tente iniciar normalmente.</string>
+    <string name="safe_start_retry">Tentar inicialização normal</string>
+    <string name="safe_start_copy">Copiar relatório de diagnóstico</string>
+    <string name="safe_start_close">Fechar Postilla</string>
+    <string name="safe_start_retry_failed">Não foi possível guardar o estado da tentativa. Tente novamente.</string>
 </resources>

@@ -1637,4 +1637,10 @@
     <string name="image_opt_feed_retry">Recharger le fil</string>
     <string name="image_opt_story_size">Rapide · WebP 80 · max. 1920 px</string>
     <string name="image_opt_story_explanation">Comme dans les Stories : côté le plus long limité à 1920 px et conversion en sRGB. Le fichier original reste intact.</string>
+    <string name="safe_start_title">Démarrage sécurisé</string>
+    <string name="safe_start_message">Postilla a quitté de manière inattendue plusieurs fois. L’interface normale n’a pas été lancée. Vos comptes, réglages, messages et données du portefeuille n’ont pas été effacés. Copiez le rapport de diagnostic s’il est disponible, ou réessayez le démarrage normal.</string>
+    <string name="safe_start_retry">Réessayer le démarrage normal</string>
+    <string name="safe_start_copy">Copier le rapport de diagnostic</string>
+    <string name="safe_start_close">Fermer Postilla</string>
+    <string name="safe_start_retry_failed">Impossible d’enregistrer l’état de la nouvelle tentative. Réessayez.</string>
 </resources>

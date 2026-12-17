@@ -1638,4 +1638,10 @@
     <string name="image_opt_feed_retry">Reintentar feed</string>
     <string name="image_opt_story_size">Rápida · WebP 80 · máx. 1920 px</string>
     <string name="image_opt_story_explanation">Como en Stories: lado más largo de hasta 1920 px y conversión a sRGB. El archivo original se conserva.</string>
+    <string name="safe_start_title">Inicio seguro</string>
+    <string name="safe_start_message">Postilla se ha cerrado inesperadamente varias veces. No se ha iniciado la interfaz habitual. No se han borrado tus cuentas, ajustes, mensajes ni datos del monedero. Copia el informe de diagnóstico si está disponible o intenta iniciar normalmente.</string>
+    <string name="safe_start_retry">Intentar inicio normal</string>
+    <string name="safe_start_copy">Copiar informe de diagnóstico</string>
+    <string name="safe_start_close">Cerrar Postilla</string>
+    <string name="safe_start_retry_failed">No se pudo guardar el estado del reintento. Inténtalo de nuevo.</string>
 </resources>

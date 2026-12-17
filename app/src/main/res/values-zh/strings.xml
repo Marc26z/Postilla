@@ -1584,4 +1584,10 @@
     <string name="image_opt_feed_retry">重新加载动态</string>
     <string name="image_opt_story_size">快速 · WebP 80 · 最长边 1920 px</string>
     <string name="image_opt_story_explanation">与快拍类似：最长边缩小至最多 1920 px，并转换为 sRGB。原始文件保持不变。</string>
+    <string name="safe_start_title">安全启动</string>
+    <string name="safe_start_message">Postilla 多次意外退出。正常界面尚未启动。您的账户、设置、消息和钱包数据未被清除。若有诊断报告，可复制报告，或重试正常启动。</string>
+    <string name="safe_start_retry">重试正常启动</string>
+    <string name="safe_start_copy">复制诊断报告</string>
+    <string name="safe_start_close">关闭 Postilla</string>
+    <string name="safe_start_retry_failed">无法保存重试状态，请重试。</string>
 </resources>

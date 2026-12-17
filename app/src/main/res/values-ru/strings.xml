@@ -1544,4 +1544,10 @@
     <string name="image_opt_feed_retry">Перезагрузить ленту</string>
     <string name="image_opt_story_size">Быстро · WebP 80 · до 1920 px</string>
     <string name="image_opt_story_explanation">Как в Stories: длинная сторона до 1920 px и преобразование в sRGB. Исходный файл остаётся неизменным.</string>
+    <string name="safe_start_title">Безопасный запуск</string>
+    <string name="safe_start_message">Postilla несколько раз неожиданно завершила работу. Обычный интерфейс не запущен. Аккаунты, настройки, сообщения и данные кошелька не удалены. Скопируйте диагностический отчёт, если он доступен, или повторите обычный запуск.</string>
+    <string name="safe_start_retry">Повторить обычный запуск</string>
+    <string name="safe_start_copy">Копировать диагностический отчёт</string>
+    <string name="safe_start_close">Закрыть Postilla</string>
+    <string name="safe_start_retry_failed">Не удалось сохранить состояние повторной попытки. Попробуйте ещё раз.</string>
 </resources>

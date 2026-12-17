@@ -43,6 +43,8 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.flow.collect
 
 class MainActivity : FragmentActivity() {
+    private val startupToken = Any()
+    private var recoveryMode = false
     var deepLinkUri = mutableStateOf<String?>(null)
         private set
     var deepLinkFocusEventId = mutableStateOf<String?>(null)
@@ -75,7 +77,14 @@ class MainActivity : FragmentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         installSplashScreen()
-        super.onCreate(savedInstanceState)
+        recoveryMode = SafeStartupGuard.shouldRecover(this)
+        if (!recoveryMode) SafeStartupGuard.enterNormal(startupToken)
+        // Recovery bypasses the previous navigation and composition state.
+        super.onCreate(if (recoveryMode) null else savedInstanceState)
+        if (recoveryMode) {
+            showSafeStartupScreen()
+            return
+        }
         com.darkwisp.app.ui.component.NsecPasteGuard.setActivity(this)
         enableEdgeToEdge()
         deepLinkUri.value = intent?.getStringExtra(EXTRA_NOTIFICATION_TARGET_URI)
@@ -249,8 +258,24 @@ class MainActivity : FragmentActivity() {
         }
     }
 
+    override fun onStart() {
+        super.onStart()
+        if (!recoveryMode) SafeStartupGuard.enterNormal(startupToken)
+    }
+
+    override fun onStop() {
+        SafeStartupGuard.leaveNormal(startupToken)
+        super.onStop()
+    }
+
+    override fun onDestroy() {
+        SafeStartupGuard.leaveNormal(startupToken)
+        super.onDestroy()
+    }
+
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
+        if (recoveryMode) return
         setIntent(intent)
         deepLinkUri.value = intent.getStringExtra(EXTRA_NOTIFICATION_TARGET_URI)
             ?: intent.data?.toString()

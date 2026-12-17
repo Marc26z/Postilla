@@ -1636,4 +1636,10 @@
     <string name="image_opt_feed_retry">フィードを再読み込み</string>
     <string name="image_opt_story_size">高速 · WebP 80 · 最大1920 px</string>
     <string name="image_opt_story_explanation">ストーリーと同様に長辺を最大1920 pxに縮小し、sRGBに変換します。元のファイルは変更されません。</string>
+    <string name="safe_start_title">セーフ起動</string>
+    <string name="safe_start_message">Postilla が繰り返し予期せず終了しました。通常の画面は起動していません。アカウント、設定、メッセージ、ウォレットのデータは消去されていません。診断レポートがあればコピーするか、通常起動を再試行してください。</string>
+    <string name="safe_start_retry">通常起動を再試行</string>
+    <string name="safe_start_copy">診断レポートをコピー</string>
+    <string name="safe_start_close">Postilla を閉じる</string>
+    <string name="safe_start_retry_failed">再試行の状態を保存できませんでした。もう一度お試しください。</string>
 </resources>

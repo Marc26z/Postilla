@@ -1583,4 +1583,10 @@
     <string name="image_opt_feed_retry">Feed opnieuw laden</string>
     <string name="image_opt_story_size">Snel · WebP 80 · max. 1920 px</string>
     <string name="image_opt_story_explanation">Zoals bij Stories: langste zijde maximaal 1920 px en omzetting naar sRGB. Het originele bestand blijft intact.</string>
+    <string name="safe_start_title">Veilig opstarten</string>
+    <string name="safe_start_message">Postilla is meerdere keren onverwacht afgesloten. De normale interface is niet gestart. Je accounts, instellingen, berichten en walletgegevens zijn niet gewist. Kopieer het diagnoserapport indien beschikbaar of probeer normaal op te starten.</string>
+    <string name="safe_start_retry">Normaal opstarten proberen</string>
+    <string name="safe_start_copy">Diagnoserapport kopiëren</string>
+    <string name="safe_start_close">Postilla sluiten</string>
+    <string name="safe_start_retry_failed">De status van de nieuwe poging kon niet worden opgeslagen. Probeer opnieuw.</string>
 </resources>

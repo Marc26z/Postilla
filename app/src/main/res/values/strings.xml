@@ -1918,4 +1918,10 @@
     <string name="image_opt_feed_retry">Retry feed</string>
     <string name="image_opt_story_size">Fast · WebP 80 · max 1920 px</string>
     <string name="image_opt_story_explanation">Like Stories: reduce the longest side to at most 1920 px and convert to sRGB. The original file stays intact.</string>
+    <string name="safe_start_title">Safe startup</string>
+    <string name="safe_start_message">Postilla stopped unexpectedly several times. The normal interface has not been started. Your accounts, settings, messages and wallet data have not been erased. Copy the diagnostic report if available, or try starting normally again.</string>
+    <string name="safe_start_retry">Try normal startup</string>
+    <string name="safe_start_copy">Copy diagnostic report</string>
+    <string name="safe_start_close">Close Postilla</string>
+    <string name="safe_start_retry_failed">Could not save the retry state. Please try again.</string>
 </resources>
