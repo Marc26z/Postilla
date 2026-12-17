@@ -5,7 +5,7 @@ package com.darkwisp.app.ui.component
  * dimensions rather than letting Compose construct impossible constraints.
  * This affects the inline preview only; the original media is not modified.
  */
-internal fun parseAspectRatio(dim: String?): Float? {
+internal fun parseSafeMediaAspectRatio(dim: String?): Float? {
     val parts = dim?.split('x') ?: return null
     if (parts.size != 2) return null
     val w = parts[0].toFloatOrNull() ?: return null

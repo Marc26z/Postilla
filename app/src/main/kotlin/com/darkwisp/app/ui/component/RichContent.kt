@@ -2046,7 +2046,7 @@ private fun ArticleCard(
             Column {
                 if (image != null) {
                     val meta = remember(event.id) { parseImetaTags(event.tags)[image] ?: MediaMeta(url = image) }
-                    val ratio = remember(meta.dimension) { parseAspectRatio(meta.dimension) }
+                    val ratio = remember(meta.dimension) { parseSafeMediaAspectRatio(meta.dimension) }
                     LoadingAsyncImage(
                         model = image,
                         contentDescription = meta.alt ?: title,
@@ -2205,7 +2205,7 @@ private fun LiveStreamCardContent(
                     )
                 } else if (image != null) {
                     val meta = remember(event.id) { parseImetaTags(event.tags)[image] ?: MediaMeta(url = image) }
-                    val ratio = remember(meta.dimension) { parseAspectRatio(meta.dimension) }
+                    val ratio = remember(meta.dimension) { parseSafeMediaAspectRatio(meta.dimension) }
                     val blurPainter = rememberMediaPlaceholderPainter(meta.thumbhash, meta.blurhash, meta.dimension)
                     LoadingAsyncImage(
                         model = image,
@@ -2747,7 +2747,7 @@ private fun ImageWithContextMenu(meta: MediaMeta, onFullScreen: () -> Unit) {
         return
     }
 
-    val ratio = remember(meta.dimension) { parseAspectRatio(meta.dimension) }
+    val ratio = remember(meta.dimension) { parseSafeMediaAspectRatio(meta.dimension) }
     val blurPainter = rememberMediaPlaceholderPainter(meta.thumbhash, meta.blurhash, meta.dimension)
 
     Box {
@@ -2808,7 +2808,7 @@ internal fun InlineVideoPlayerWithFullscreen(
     var loaded by remember(mediaSettings.autoLoadMedia, url) { mutableStateOf(mediaSettings.autoLoadMedia) }
 
     if (!loaded) {
-        val ratio = (parseAspectRatio(meta.dimension) ?: (16f / 9f)).coerceIn(0.3f, 3f)
+        val ratio = (parseSafeMediaAspectRatio(meta.dimension) ?: (16f / 9f)).coerceIn(0.3f, 3f)
         BoxWithConstraints(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
             if (!constraints.hasBoundedWidth || maxWidth <= 0.dp) return@BoxWithConstraints
             val height = if (ratio >= 1f) (maxWidth / ratio).coerceAtMost(500.dp) else 500.dp
@@ -2888,7 +2888,7 @@ internal fun InlineVideoPlayerWithFullscreen(
     val context = LocalContext.current
     val view = LocalView.current
     val scope = rememberCoroutineScope()
-    var videoAspectRatio by remember { mutableFloatStateOf(parseAspectRatio(meta.dimension) ?: (16f / 9f)) }
+    var videoAspectRatio by remember { mutableFloatStateOf(parseSafeMediaAspectRatio(meta.dimension) ?: (16f / 9f)) }
     val isMuted by globalMuted.collectAsState()
     var showControls by remember { mutableStateOf(false) }
     var userPaused by remember { mutableStateOf(false) }

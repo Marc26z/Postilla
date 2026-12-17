@@ -593,7 +593,7 @@ fun GalleryCard(
         } else if (event.kind == 20 && imageEntries.isNotEmpty()) {
             // Picture event — always use pager for swipe support
             val firstDim = imageEntries.firstOrNull()?.dim
-            val aspectRatio = (parseAspectRatio(firstDim) ?: (4f / 3f)).coerceIn(0.5f, 2.5f)
+            val aspectRatio = (parseSafeMediaAspectRatio(firstDim) ?: (4f / 3f)).coerceIn(0.5f, 2.5f)
             val pagerState = rememberPagerState(pageCount = { imageEntries.size })
             Column {
                 HorizontalPager(
@@ -1060,15 +1060,6 @@ fun FullScreenGalleryViewer(
     }
 }
 
-private fun parseAspectRatio(dim: String?): Float? {
-    if (dim == null) return null
-    val parts = dim.split("x")
-    if (parts.size != 2) return null
-    val w = parts[0].toFloatOrNull() ?: return null
-    val h = parts[1].toFloatOrNull() ?: return null
-    if (h == 0f) return null
-    return w / h
-}
 
 private fun formatGalleryTimestamp(epoch: Long): String {
     val now = System.currentTimeMillis()
