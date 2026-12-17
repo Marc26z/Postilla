@@ -1644,4 +1644,8 @@
     <string name="safe_start_copy">Copiar informe de diagnóstico</string>
     <string name="safe_start_close">Cerrar Postilla</string>
     <string name="safe_start_retry_failed">No se pudo guardar el estado del reintento. Inténtalo de nuevo.</string>
+    <string name="postilla_favorite_relays_title">Relays favoritos</string>
+    <string name="postilla_favorite_relays_unavailable">Buscando la lista compartida. Puede que no esté disponible en los relays actuales.</string>
+    <string name="postilla_favorite_relays_no_public">No hay relays públicos en esta lista.</string>
+    <string name="postilla_favorite_relays_preview_limit">Se muestran los primeros 100 relays públicos.</string>
 </resources>

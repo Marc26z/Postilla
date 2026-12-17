@@ -1572,4 +1572,8 @@
     <string name="safe_start_copy">진단 보고서 복사</string>
     <string name="safe_start_close">Postilla 닫기</string>
     <string name="safe_start_retry_failed">재시도 상태를 저장할 수 없습니다. 다시 시도해 주세요.</string>
+    <string name="postilla_favorite_relays_title">즐겨찾는 릴레이</string>
+    <string name="postilla_favorite_relays_unavailable">공유 목록을 찾는 중입니다. 현재 릴레이에서 가져오지 못할 수 있습니다.</string>
+    <string name="postilla_favorite_relays_no_public">이 목록에 공개 릴레이가 없습니다.</string>
+    <string name="postilla_favorite_relays_preview_limit">처음 100개의 공개 릴레이를 표시합니다.</string>
 </resources>

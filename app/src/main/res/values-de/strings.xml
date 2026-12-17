@@ -1643,4 +1643,8 @@
     <string name="safe_start_copy">Diagnosebericht kopieren</string>
     <string name="safe_start_close">Postilla schließen</string>
     <string name="safe_start_retry_failed">Der Wiederholungsstatus konnte nicht gespeichert werden. Bitte erneut versuchen.</string>
+    <string name="postilla_favorite_relays_title">Bevorzugte Relays</string>
+    <string name="postilla_favorite_relays_unavailable">Die geteilte Liste wird gesucht. Sie ist möglicherweise auf den aktuellen Relays nicht verfügbar.</string>
+    <string name="postilla_favorite_relays_no_public">Keine öffentlichen Relay-Einträge in dieser Liste.</string>
+    <string name="postilla_favorite_relays_preview_limit">Die ersten 100 öffentlichen Relay-Einträge werden angezeigt.</string>
 </resources>

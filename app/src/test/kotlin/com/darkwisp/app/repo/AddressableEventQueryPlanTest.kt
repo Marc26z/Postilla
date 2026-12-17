@@ -66,6 +66,31 @@ class AddressableEventQueryPlanTest {
     }
 
     @Test
+    fun `ordinary replaceable addresses omit d tag relay filter`() {
+        for (kind in listOf(0, 3, 10002, 10012, 10050, 19999)) {
+            val stage = buildAddressableEventQueryStages(kind, author, "").single()
+            assertEquals(listOf(kind), stage.filter.kinds)
+            assertEquals(listOf(author), stage.filter.authors)
+            assertNull(stage.filter.dTags)
+        }
+    }
+
+    @Test
+    fun `favorite relay list without d tag matches empty coordinate`() {
+        val list = NostrEvent(
+            id = "synthetic", pubkey = author, created_at = 1_800_000_000L,
+            kind = 10012, tags = listOf(listOf("relay", "wss://example.org")),
+            content = "", sig = "synthetic"
+        )
+        assertTrue(matchesAddressableEventCoordinate(list, 10012, author, ""))
+        assertTrue(matchesAddressableEventCoordinate(
+            list.copy(tags = list.tags + listOf(listOf("d", "irrelevant"))), 10012, author, ""))
+        assertFalse(matchesAddressableEventCoordinate(list, 10012, author, "nonempty"))
+        assertFalse(matchesAddressableEventCoordinate(list, 10012, "11".repeat(32), ""))
+        assertFalse(matchesAddressableEventCoordinate(list, 10002, author, ""))
+    }
+
+    @Test
     fun `non marketplace addressables do not trigger storefront fallback`() {
         val stages = buildAddressableEventQueryStages(30023, author, dTag)
 

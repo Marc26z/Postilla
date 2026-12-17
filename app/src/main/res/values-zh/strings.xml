@@ -1590,4 +1590,8 @@
     <string name="safe_start_copy">复制诊断报告</string>
     <string name="safe_start_close">关闭 Postilla</string>
     <string name="safe_start_retry_failed">无法保存重试状态，请重试。</string>
+    <string name="postilla_favorite_relays_title">收藏的中继</string>
+    <string name="postilla_favorite_relays_unavailable">正在查找共享列表。当前中继可能无法提供该列表。</string>
+    <string name="postilla_favorite_relays_no_public">此列表没有公开的中继。</string>
+    <string name="postilla_favorite_relays_preview_limit">显示前 100 个公开中继。</string>
 </resources>

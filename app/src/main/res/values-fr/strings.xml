@@ -1643,4 +1643,8 @@
     <string name="safe_start_copy">Copier le rapport de diagnostic</string>
     <string name="safe_start_close">Fermer Postilla</string>
     <string name="safe_start_retry_failed">Impossible d’enregistrer l’état de la nouvelle tentative. Réessayez.</string>
+    <string name="postilla_favorite_relays_title">Relais favoris</string>
+    <string name="postilla_favorite_relays_unavailable">Recherche de la liste partagée. Elle est peut-être indisponible sur les relais actuels.</string>
+    <string name="postilla_favorite_relays_no_public">Aucun relais public dans cette liste.</string>
+    <string name="postilla_favorite_relays_preview_limit">Les 100 premiers relais publics sont affichés.</string>
 </resources>

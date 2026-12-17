@@ -444,7 +444,8 @@ class EventRepository(val profileRepo: ProfileRepository? = null, val muteRepo: 
     /** Address key for replaceable and parameterized-replaceable events, otherwise null. */
     private fun addressableKey(event: NostrEvent): String? {
         if (event.kind !in 10000..19999 && event.kind !in 30000..39999) return null
-        val dTag = event.tags.firstOrNull { it.size >= 2 && it[0] == "d" }?.get(1) ?: ""
+        val dTag = if (isOrdinaryReplaceableKind(event.kind)) "" else
+            event.tags.firstOrNull { it.size >= 2 && it[0] == "d" }?.get(1).orEmpty()
         return addressKey(event.kind, event.pubkey, dTag)
     }
 
@@ -486,9 +487,7 @@ class EventRepository(val profileRepo: ProfileRepository? = null, val muteRepo: 
         // passed through the normal relay-ingest path that updates this index.
         var best = addressIndex[key]?.takeIf(::isVisible)
         for (event in eventCache.values) {
-            if (event.kind != kind || event.pubkey != author || !isVisible(event)) continue
-            val eventDTag = event.tags.firstOrNull { it.size >= 2 && it[0] == "d" }?.get(1) ?: ""
-            if (eventDTag != dTag) continue
+            if (!matchesAddressableEventCoordinate(event, kind, author, dTag) || !isVisible(event)) continue
             if (best == null || Nip01EventOrder.isNewer(event, best)) best = event
         }
         return best
@@ -1529,7 +1528,7 @@ class EventRepository(val profileRepo: ProfileRepository? = null, val muteRepo: 
         for (event in eventCache.values) {
             // Match the cheap coordinate first; visibility checks may consult
             // local moderation state and are unnecessary for unrelated events.
-            if (Nip99.isMarketplaceKind(kind)) {
+            if (Nip99.isMarketplaceKind(kind) || isOrdinaryReplaceableKind(kind)) {
                 if (!matchesAddressableEventCoordinate(event, kind, author, dTag)) continue
             } else {
                 if (event.kind != kind || event.pubkey != author) continue

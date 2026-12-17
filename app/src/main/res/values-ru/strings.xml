@@ -1550,4 +1550,8 @@
     <string name="safe_start_copy">Копировать диагностический отчёт</string>
     <string name="safe_start_close">Закрыть Postilla</string>
     <string name="safe_start_retry_failed">Не удалось сохранить состояние повторной попытки. Попробуйте ещё раз.</string>
+    <string name="postilla_favorite_relays_title">Избранные ретрансляторы</string>
+    <string name="postilla_favorite_relays_unavailable">Поиск общего списка. Возможно, он недоступен на текущих ретрансляторах.</string>
+    <string name="postilla_favorite_relays_no_public">В этом списке нет общедоступных ретрансляторов.</string>
+    <string name="postilla_favorite_relays_preview_limit">Показаны первые 100 общедоступных ретрансляторов.</string>
 </resources>

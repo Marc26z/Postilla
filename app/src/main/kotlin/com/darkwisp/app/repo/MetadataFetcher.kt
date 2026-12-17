@@ -299,6 +299,7 @@ class MetadataFetcher(
     }
 
     fun requestAddressableEvent(kind: Int, author: String, dTag: String, relayHints: List<String> = emptyList()) {
+        if (isOrdinaryReplaceableKind(kind) && dTag.isNotEmpty()) return
         val coordKey = "$kind:$author:$dTag"
         synchronized(pendingOnDemandQuotes) {
             if (coordKey in inFlightAddressables) return
@@ -314,7 +315,7 @@ class MetadataFetcher(
                     .filter { RelayConfig.isValidUrl(it) }
                     .distinct()
 
-                var sellerWriteRelays = if (isMarketplaceListing) {
+                var sellerWriteRelays = if (isMarketplaceListing || isOrdinaryReplaceableKind(kind)) {
                     relayListRepo.getWriteRelays(author).orEmpty()
                         .filter { RelayConfig.isValidUrl(it) }
                         .distinct()
@@ -347,10 +348,10 @@ class MetadataFetcher(
                 } else {
                     emptyList()
                 }
-                val accountReadRelays = if (isMarketplaceListing) {
-                    (relayPool.getReadRelayUrls() + RelayConfig.DEFAULT_INDEXER_RELAYS).distinct()
-                } else {
-                    emptyList()
+                val accountReadRelays = when {
+                    isMarketplaceListing -> (relayPool.getReadRelayUrls() + RelayConfig.DEFAULT_INDEXER_RELAYS).distinct()
+                    isOrdinaryReplaceableKind(kind) -> relayPool.getReadRelayUrls().toList()
+                    else -> emptyList()
                 }
 
                 val directRelayPlan = buildAddressableRelayPlan(

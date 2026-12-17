@@ -1914,4 +1914,8 @@
     <string name="safe_start_copy">Copia rapporto diagnostico</string>
     <string name="safe_start_close">Chiudi Postilla</string>
     <string name="safe_start_retry_failed">Impossibile salvare lo stato del tentativo. Riprova.</string>
+    <string name="postilla_favorite_relays_title">Relay preferiti</string>
+    <string name="postilla_favorite_relays_unavailable">Ricerca della lista condivisa. Potrebbe non essere disponibile sui relay attuali.</string>
+    <string name="postilla_favorite_relays_no_public">Nessun relay pubblico in questa lista.</string>
+    <string name="postilla_favorite_relays_preview_limit">Sono mostrati i primi 100 relay pubblici.</string>
 </resources>

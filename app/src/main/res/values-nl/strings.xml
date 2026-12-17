@@ -1589,4 +1589,8 @@
     <string name="safe_start_copy">Diagnoserapport kopiëren</string>
     <string name="safe_start_close">Postilla sluiten</string>
     <string name="safe_start_retry_failed">De status van de nieuwe poging kon niet worden opgeslagen. Probeer opnieuw.</string>
+    <string name="postilla_favorite_relays_title">Favoriete relays</string>
+    <string name="postilla_favorite_relays_unavailable">De gedeelde lijst wordt opgezocht. Mogelijk is deze niet beschikbaar op de huidige relays.</string>
+    <string name="postilla_favorite_relays_no_public">Geen openbare relays in deze lijst.</string>
+    <string name="postilla_favorite_relays_preview_limit">De eerste 100 openbare relays worden getoond.</string>
 </resources>

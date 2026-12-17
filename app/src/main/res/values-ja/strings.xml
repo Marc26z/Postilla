@@ -1642,4 +1642,8 @@
     <string name="safe_start_copy">診断レポートをコピー</string>
     <string name="safe_start_close">Postilla を閉じる</string>
     <string name="safe_start_retry_failed">再試行の状態を保存できませんでした。もう一度お試しください。</string>
+    <string name="postilla_favorite_relays_title">お気に入りのリレー</string>
+    <string name="postilla_favorite_relays_unavailable">共有リストを検索しています。現在のリレーでは取得できない場合があります。</string>
+    <string name="postilla_favorite_relays_no_public">このリストには公開リレーがありません。</string>
+    <string name="postilla_favorite_relays_preview_limit">最初の100件の公開リレーを表示しています。</string>
 </resources>

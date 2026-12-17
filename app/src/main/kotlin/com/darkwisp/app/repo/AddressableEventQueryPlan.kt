@@ -53,6 +53,10 @@ internal fun nextAddressableStorefrontPageUntil(
     return (oldest - 1).takeIf { it >= 0 }
 }
 
+/** Ordinary replaceable events have a kind+author coordinate, never a #d filter. */
+internal fun isOrdinaryReplaceableKind(kind: Int): Boolean =
+    kind == 0 || kind == 3 || kind in 10000..19999
+
 internal fun buildAddressableEventQueryStages(
     kind: Int,
     author: String,
@@ -63,7 +67,7 @@ internal fun buildAddressableEventQueryStages(
         filter = Filter(
             kinds = listOf(kind),
             authors = listOf(author),
-            dTags = listOf(dTag),
+            dTags = if (isOrdinaryReplaceableKind(kind)) null else listOf(dTag),
             limit = if (Nip99.isMarketplaceKind(kind)) 10 else 1
         )
     )
@@ -90,4 +94,4 @@ internal fun matchesAddressableEventCoordinate(
 ): Boolean =
     event.kind == kind &&
         event.pubkey == author &&
-        Nip99.dTag(event) == dTag
+        (if (isOrdinaryReplaceableKind(kind)) dTag.isEmpty() else Nip99.dTag(event) == dTag)

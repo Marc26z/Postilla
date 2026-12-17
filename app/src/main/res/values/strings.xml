@@ -1924,4 +1924,8 @@
     <string name="safe_start_copy">Copy diagnostic report</string>
     <string name="safe_start_close">Close Postilla</string>
     <string name="safe_start_retry_failed">Could not save the retry state. Please try again.</string>
+    <string name="postilla_favorite_relays_title">Favorite relays</string>
+    <string name="postilla_favorite_relays_unavailable">Looking up the shared list. It may be unavailable on the current relays.</string>
+    <string name="postilla_favorite_relays_no_public">No public relay entries in this list.</string>
+    <string name="postilla_favorite_relays_preview_limit">Showing the first 100 public relay entries.</string>
 </resources>
