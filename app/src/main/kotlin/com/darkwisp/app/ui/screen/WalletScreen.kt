@@ -184,6 +184,7 @@ import com.darkwisp.app.BuildConfig
 import com.darkwisp.app.R
 import com.darkwisp.app.nostr.NipA3
 import com.darkwisp.app.repo.BalanceUnit
+import com.darkwisp.app.repo.BreezLightningAddress
 import com.darkwisp.app.repo.WalletBalanceDisplayMode
 import com.darkwisp.app.repo.FiatPreferences
 import com.darkwisp.app.repo.WalletMode
@@ -245,6 +246,16 @@ fun WalletScreen(
                 result
             },
             onDismiss = { showWithdrawOnchain = false }
+        )
+    }
+
+    // Shown when the Nostr profile still publishes the legacy @breez.tips form
+    // of this wallet's lightning address, which fails for anyone sending to it.
+    if (viewModel.showLegacyAddressPrompt.collectAsState().value) {
+        UpdateNostrProfilePrompt(
+            onConfirm = { viewModel.acceptLegacyAddressPrompt() },
+            onDismiss = { viewModel.declineLegacyAddressPrompt() },
+            address = viewModel.legacyProfileAddress.collectAsState().value
         )
     }
 
@@ -4997,7 +5008,7 @@ private fun LightningAddressSetupContent(
             )
             Spacer(Modifier.width(8.dp))
             Text(
-                "@breez.tips",
+                BreezLightningAddress.SUFFIX,
                 style = MaterialTheme.typography.bodyLarge,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
@@ -5074,22 +5085,48 @@ private fun LightningAddressSetupContent(
 
     // Bio update prompt dialog
     if (showBioPrompt) {
-        AlertDialog(
-            onDismissRequest = onDismissBioPrompt,
-            title = { Text(stringResource(R.string.postilla_wallet_update_profile_title)) },
-            text = { Text(stringResource(R.string.postilla_wallet_update_profile_message)) },
-            confirmButton = {
-                TextButton(onClick = onAddToBio) {
-                    Text(stringResource(R.string.postilla_wallet_yes))
-                }
-            },
-            dismissButton = {
-                TextButton(onClick = onDismissBioPrompt) {
-                    Text(stringResource(R.string.postilla_wallet_no))
+        UpdateNostrProfilePrompt(onConfirm = onAddToBio, onDismiss = onDismissBioPrompt)
+    }
+}
+
+/**
+ * Asks to publish the wallet's lightning address as the profile's `lud16`.
+ * When [address] is given it is shown as well, so the user can see what will
+ * be published before deciding.
+ */
+@Composable
+private fun UpdateNostrProfilePrompt(
+    onConfirm: () -> Unit,
+    onDismiss: () -> Unit,
+    address: String? = null
+) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(R.string.postilla_wallet_update_profile_title)) },
+        text = {
+            Column {
+                Text(stringResource(R.string.postilla_wallet_update_profile_message))
+                if (address != null) {
+                    Spacer(Modifier.height(12.dp))
+                    Text(
+                        address,
+                        style = MaterialTheme.typography.bodyMedium,
+                        fontWeight = FontWeight.SemiBold
+                    )
                 }
             }
-        )
-    }
+        },
+        confirmButton = {
+            TextButton(onClick = onConfirm) {
+                Text(stringResource(R.string.postilla_wallet_yes))
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) {
+                Text(stringResource(R.string.postilla_wallet_no))
+            }
+        }
+    )
 }
 
 // --- Lightning Address QR ---

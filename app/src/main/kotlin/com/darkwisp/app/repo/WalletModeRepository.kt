@@ -46,6 +46,19 @@ class WalletModeRepository(private val context: Context, pubkeyHex: String? = nu
         prefs.edit().putBoolean("auto_create_skipped", skipped).apply()
     }
 
+    /**
+     * True once the user has answered the prompt to move this account's Nostr
+     * profile off the legacy `@breez.tips` form of its lightning address,
+     * whether by updating it or declining, so it is not asked on every wallet
+     * open.
+     */
+    fun isLightningAddressProfilePromptDone(): Boolean =
+        prefs.getBoolean("lightning_address_profile_prompt_done", false)
+
+    fun setLightningAddressProfilePromptDone() {
+        prefs.edit().putBoolean("lightning_address_profile_prompt_done", true).apply()
+    }
+
     companion object {
         private fun prefsName(pubkeyHex: String?) =
             if (pubkeyHex != null) "wisp_wallet_mode_$pubkeyHex" else "wisp_wallet_mode"

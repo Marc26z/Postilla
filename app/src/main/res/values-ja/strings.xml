@@ -888,7 +888,7 @@
     <string name="wallet_connect_lightning">satsを送受信するにはLightningウォレットを接続してください。ウォレットプロバイダーのNWC接続文字列を貼り付けます。</string>
     <string name="wallet_recommended">おすすめのウォレット</string>
     <string name="wallet_lightning_address_setup">Lightningアドレスを設定</string>
-    <string name="wallet_get_username">username@breez.tips アドレスを取得</string>
+    <string name="wallet_get_username">username@breez.cash アドレスを取得</string>
     <string name="wallet_spark_subtitle">内蔵の自己管理型ウォレット。デフォルトのウォレットを使うか、シードまたはリレーから復元できます。</string>
     <string name="wallet_nwc_restore_subtitle">別のデバイスからの暗号化されたNWCバックアップ</string>
     <string name="wallet_receive_invoice_tab">請求書</string>

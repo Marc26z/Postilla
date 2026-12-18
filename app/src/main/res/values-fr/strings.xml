@@ -889,7 +889,7 @@
     <string name="wallet_connect_lightning">Connectez un portefeuille Lightning pour envoyer et recevoir des sats. Collez une chaîne NWC fournie par votre portefeuille.</string>
     <string name="wallet_recommended">Portefeuilles recommandés</string>
     <string name="wallet_lightning_address_setup">Configurer votre adresse Lightning</string>
-    <string name="wallet_get_username">Obtenir une adresse username@breez.tips</string>
+    <string name="wallet_get_username">Obtenir une adresse username@breez.cash</string>
     <string name="wallet_spark_subtitle">Autogéré et intégré. Utilisez votre portefeuille par défaut ou restaurez-le depuis la phrase ou les relais.</string>
     <string name="wallet_nwc_restore_subtitle">Sauvegarde NWC chiffrée depuis un autre appareil</string>
     <string name="wallet_receive_invoice_tab">Facture</string>

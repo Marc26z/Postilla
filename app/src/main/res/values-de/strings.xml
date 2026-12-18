@@ -889,7 +889,7 @@
     <string name="wallet_connect_lightning">Verbinde ein Lightning-Wallet, um Sats zu senden und zu empfangen. Füge eine NWC-Verbindungszeichenfolge deines Wallet-Anbieters ein.</string>
     <string name="wallet_recommended">Empfohlene Wallets</string>
     <string name="wallet_lightning_address_setup">Lightning-Adresse einrichten</string>
-    <string name="wallet_get_username">Eine username@breez.tips-Adresse erhalten</string>
+    <string name="wallet_get_username">Eine username@breez.cash-Adresse erhalten</string>
     <string name="wallet_spark_subtitle">Integrierte Selbstverwahrung. Verwende dein Standard-Wallet oder stelle es über Seed-Phrase bzw. Relays wieder her.</string>
     <string name="wallet_nwc_restore_subtitle">Verschlüsseltes NWC-Backup von einem anderen Gerät</string>
     <string name="wallet_receive_invoice_tab">Rechnung</string>

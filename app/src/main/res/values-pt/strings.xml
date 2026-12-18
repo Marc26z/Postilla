@@ -888,7 +888,7 @@
     <string name="wallet_connect_lightning">Ligue uma carteira Lightning para enviar e receber sats. Cole uma cadeia de ligação NWC fornecida pelo seu serviço de carteira.</string>
     <string name="wallet_recommended">Carteiras recomendadas</string>
     <string name="wallet_lightning_address_setup">Configurar o seu endereço Lightning</string>
-    <string name="wallet_get_username">Obter um endereço username@breez.tips</string>
+    <string name="wallet_get_username">Obter um endereço username@breez.cash</string>
     <string name="wallet_spark_subtitle">Autocustódia integrada. Use a carteira predefinida ou restaure-a a partir da frase-semente ou dos relays.</string>
     <string name="wallet_nwc_restore_subtitle">Cópia cifrada de NWC de outro dispositivo</string>
     <string name="wallet_receive_invoice_tab">Fatura</string>

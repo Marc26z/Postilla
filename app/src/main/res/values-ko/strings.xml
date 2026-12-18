@@ -889,7 +889,7 @@
     <string name="wallet_connect_lightning">sats를 보내고 받으려면 Lightning 지갑을 연결하세요. 지갑 제공업체의 NWC 연결 문자열을 붙여넣으세요.</string>
     <string name="wallet_recommended">추천 지갑</string>
     <string name="wallet_lightning_address_setup">Lightning 주소 설정</string>
-    <string name="wallet_get_username">username@breez.tips 주소 받기</string>
+    <string name="wallet_get_username">username@breez.cash 주소 받기</string>
     <string name="wallet_spark_subtitle">내장된 자기 보관형 지갑입니다. 기본 지갑을 사용하거나 시드 문구/릴레이에서 복원하세요.</string>
     <string name="wallet_nwc_restore_subtitle">다른 기기의 암호화된 NWC 백업</string>
     <string name="wallet_receive_invoice_tab">인보이스</string>

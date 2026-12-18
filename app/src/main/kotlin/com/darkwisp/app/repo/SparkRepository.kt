@@ -918,7 +918,9 @@ class SparkRepository(
         try {
             val instance = sdk ?: return@withContext Result.failure(Exception("Not connected"))
             val info = instance.getLightningAddress()
-            Result.success(info?.lightningAddress)
+            // The SDK caches the address from registration time, which may
+            // still name the domain Breez moved away from.
+            Result.success(info?.lightningAddress?.let(BreezLightningAddress::normalize))
         } catch (e: Exception) {
             Result.success(null)
         }
@@ -956,7 +958,7 @@ class SparkRepository(
             val info = instance.registerLightningAddress(
                 RegisterLightningAddressRequest(username, description)
             )
-            Result.success(info.lightningAddress)
+            Result.success(BreezLightningAddress.normalize(info.lightningAddress))
         } catch (e: Exception) {
             Result.failure(e)
         }

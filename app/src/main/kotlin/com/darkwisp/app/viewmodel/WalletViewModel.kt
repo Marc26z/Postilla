@@ -26,6 +26,7 @@ import com.darkwisp.app.repo.SigningMode
 import com.darkwisp.app.repo.EventRepository
 import com.darkwisp.app.repo.KeyRepository
 import com.darkwisp.app.repo.BalanceUnit
+import com.darkwisp.app.repo.BreezLightningAddress
 import com.darkwisp.app.repo.NofferClient
 import com.darkwisp.app.repo.NwcRepository
 import com.darkwisp.app.repo.SparkRepository
@@ -37,10 +38,14 @@ import com.darkwisp.app.repo.WalletTransaction
 import com.darkwisp.app.repo.ZapSender
 import com.darkwisp.app.relay.RelayPool
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineStart
+import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -49,6 +54,8 @@ import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.yield
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonObject
+import java.util.concurrent.ConcurrentHashMap
+import java.util.concurrent.atomic.AtomicLong
 
 sealed class WalletState {
     object NotConnected : WalletState()
@@ -270,6 +277,17 @@ class WalletViewModel(
     private val _showBioPrompt = MutableStateFlow(false)
     val showBioPrompt: StateFlow<Boolean> = _showBioPrompt
 
+    // Offer to move the profile off the legacy @breez.tips form of the wallet's
+    // lightning address. It stays up while the update runs, so a failure leaves
+    // the choice with the user instead of looking like it succeeded.
+    private val _showLegacyAddressPrompt = MutableStateFlow(false)
+    val showLegacyAddressPrompt: StateFlow<Boolean> = _showLegacyAddressPrompt
+    private val _legacyProfileAddress = MutableStateFlow<String?>(null)
+    /** The address the pending prompt would publish, or null when none is pending. */
+    val legacyProfileAddress: StateFlow<String?> = _legacyProfileAddress
+    private var updatingLegacyProfileAddress = false
+    private val profileReadSequence = AtomicLong()
+
     // Relay backup
     private val _backupStatus = MutableStateFlow<BackupStatus>(BackupStatus.None)
     val backupStatus: StateFlow<BackupStatus> = _backupStatus
@@ -323,6 +341,8 @@ class WalletViewModel(
         _lightningAddress.value = null
         _lightningAddressError.value = null
         _lightningAddressLoading.value = false
+        _showLegacyAddressPrompt.value = false
+        _legacyProfileAddress.value = null
         // Reset the seed-backup ack flag — sparkRepo.saveMnemonic clears
         // the underlying prefs key, but the ViewModel-side StateFlow
         // would otherwise stay at the prior wallet's acknowledged value
@@ -405,6 +425,12 @@ class WalletViewModel(
                 sparkRepo.isConnected.first { it }
                 fetchLightningAddress()
             }
+        }
+
+        // The profile can arrive after the wallet's address does; re-check when it changes.
+        accountScope.launch {
+            val me = keyRepo.getPubkeyHex() ?: return@launch
+            eventRepo.profileVersionFor(me).collect { checkLegacyProfileAddress() }
         }
     }
 
@@ -1261,6 +1287,7 @@ class WalletViewModel(
             result.fold(
                 onSuccess = { address ->
                     _lightningAddress.value = address
+                    checkLegacyProfileAddress()
                 },
                 onFailure = { /* silently ignore */ }
             )
@@ -1351,6 +1378,155 @@ class WalletViewModel(
 
             _registeredAddress.value = null
             navigateBack()
+        }
+    }
+
+    // --- Legacy lightning address on the Nostr profile ---
+
+    private companion object {
+        const val PROFILE_LOG_TAG = "WalletProfile"
+        /** How long to wait for relays to return the current profile. */
+        const val PROFILE_READ_TIMEOUT_MS = 4_000L
+        /** Relays that must answer before the read is considered complete. */
+        const val PROFILE_READ_QUORUM = 3
+        /** Extra time for slower relays once the quorum has answered. */
+        const val PROFILE_READ_GRACE_MS = 300L
+        /** How long to wait for a relay to accept the updated profile. */
+        const val PROFILE_PUBLISH_TIMEOUT_MS = 4_000L
+    }
+
+    /**
+     * Offer to move the profile to the current domain when it still publishes
+     * the legacy `@breez.tips` form of this wallet's lightning address. Zaps
+     * are sent to whatever the profile publishes, so leaving it there keeps
+     * failing for senders. Asked once per account: declining is remembered.
+     */
+    private fun checkLegacyProfileAddress() {
+        if (_showLegacyAddressPrompt.value || updatingLegacyProfileAddress) return
+        if (walletModeRepo.isLightningAddressProfilePromptDone()) return
+        if (keyRepo.getSigningMode() == SigningMode.READ_ONLY) return
+        val me = keyRepo.getPubkeyHex() ?: return
+        val migration = BreezLightningAddress.profileMigration(
+            walletAddress = _lightningAddress.value,
+            profileAddress = eventRepo.getProfileData(me)?.lud16
+        ) ?: return
+        _legacyProfileAddress.value = migration
+        _showLegacyAddressPrompt.value = true
+    }
+
+    fun declineLegacyAddressPrompt() {
+        // A "Yes" already in flight publishes; a "No" that lands midway
+        // must not be remembered as if the question had been declined.
+        if (updatingLegacyProfileAddress) return
+        _showLegacyAddressPrompt.value = false
+        _legacyProfileAddress.value = null
+        walletModeRepo.setLightningAddressProfilePromptDone()
+    }
+
+    /**
+     * Publishes the profile with its `lud16` moved to the current domain.
+     * Nothing else in it changes. If the profile can't be read back from the
+     * relays first, or no relay accepts the update, the prompt stays up for
+     * another try rather than risk overwriting a newer profile.
+     */
+    fun acceptLegacyAddressPrompt() {
+        val address = _legacyProfileAddress.value ?: return
+        val me = keyRepo.getPubkeyHex() ?: return
+        val signer = buildSigner() ?: return
+        if (updatingLegacyProfileAddress) return
+        updatingLegacyProfileAddress = true
+        accountScope.launch {
+            try {
+                val current = fetchLatestProfileContent(me)
+                if (current == null) {
+                    Log.w(PROFILE_LOG_TAG, "Profile not returned by any relay; lightning address left as is")
+                    return@launch
+                }
+                val event = signer.signEvent(
+                    kind = 0,
+                    content = BreezLightningAddress.profileContentWithAddress(current, address)
+                )
+                val outcome = relayPool.publishWithConfirmation(event.id, timeoutMs = PROFILE_PUBLISH_TIMEOUT_MS) {
+                    relayPool.sendToWriteRelays(ClientMessage.event(event))
+                }
+                if (!outcome.confirmed) {
+                    Log.w(PROFILE_LOG_TAG, "No relay accepted the profile update; lightning address left as is")
+                    return@launch
+                }
+                // Update the local profile cache so the UI reflects the change immediately
+                eventRepo.cacheEvent(event)
+                walletModeRepo.setLightningAddressProfilePromptDone()
+                _showLegacyAddressPrompt.value = false
+                _legacyProfileAddress.value = null
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                Log.w(PROFILE_LOG_TAG, "Lightning address profile update failed: ${e.message}")
+            } finally {
+                updatingLegacyProfileAddress = false
+            }
+        }
+    }
+
+    /**
+     * The newest kind 0 for [pubkeyHex] that the relays return, or null when
+     * none does in time. It is read before editing because kind 0 is
+     * replaceable: publishing on top of a stale copy would undo edits made
+     * since from another client.
+     */
+    private suspend fun fetchLatestProfileContent(pubkeyHex: String): String? = coroutineScope {
+        val subId = "wallet-profile-${profileReadSequence.incrementAndGet()}"
+        val request = ClientMessage.req(
+            subId,
+            Filter(kinds = listOf(0), authors = listOf(pubkeyHex), limit = 1)
+        )
+        val closeMessage = ClientMessage.close(subId)
+        val found = ConcurrentHashMap<String, NostrEvent>()
+        val sentTargets = ConcurrentHashMap.newKeySet<String>()
+        val completedTargets = ConcurrentHashMap.newKeySet<String>()
+
+        val eventCollector = launch(start = CoroutineStart.UNDISPATCHED) {
+            relayPool.relayEvents.filter { it.subscriptionId == subId }.collect { frame ->
+                val event = frame.event
+                if (event.kind == 0 && event.pubkey.equals(pubkeyHex, ignoreCase = true)) {
+                    found[event.id] = event
+                }
+            }
+        }
+        val eoseCollector = launch(start = CoroutineStart.UNDISPATCHED) {
+            relayPool.relayEoseSignals.filter { it.subscriptionId == subId }
+                .collect { completedTargets.add(it.relayUrl) }
+        }
+
+        try {
+            val targets = (relayPool.getWriteRelayUrls() + relayPool.getReadRelayUrls() +
+                RelayConfig.DEFAULT_INDEXER_RELAYS)
+                .filter { RelayConfig.isValidUrl(it) }
+                .distinct()
+            targets.forEach { url ->
+                if (relayPool.sendToRelayOrEphemeral(url, request, skipBadCheck = true)) {
+                    sentTargets.add(url)
+                }
+            }
+            if (sentTargets.isEmpty()) return@coroutineScope null
+
+            // Relays may hold different versions, so wait for the quorum (or
+            // the timeout) before deciding which profile is the newest.
+            withTimeoutOrNull(PROFILE_READ_TIMEOUT_MS) {
+                val required = minOf(PROFILE_READ_QUORUM, sentTargets.size)
+                while (completedTargets.count { it in sentTargets } < required) delay(100L)
+                delay(PROFILE_READ_GRACE_MS)
+            }
+            // Newest wins; on equal timestamps NIP-01 keeps the lowest event id.
+            found.values
+                .maxWithOrNull(compareBy<NostrEvent> { it.created_at }.thenByDescending { it.id })
+                ?.content
+        } finally {
+            sentTargets.forEach {
+                relayPool.sendToRelayOrEphemeral(it, closeMessage, skipBadCheck = true)
+            }
+            eventCollector.cancelAndJoin()
+            eoseCollector.cancelAndJoin()
         }
     }
 

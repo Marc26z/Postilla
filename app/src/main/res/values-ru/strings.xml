@@ -849,7 +849,7 @@
     <string name="wallet_connect_lightning">Подключите Lightning-кошелёк для отправки и получения сатоши. Вставьте строку подключения NWC от вашего кошелька.</string>
     <string name="wallet_recommended">Рекомендуемые кошельки</string>
     <string name="wallet_lightning_address_setup">Настроить адрес Lightning</string>
-    <string name="wallet_get_username">Получить адрес username@breez.tips</string>
+    <string name="wallet_get_username">Получить адрес username@breez.cash</string>
     <string name="wallet_spark_subtitle">Встроенное самостоятельное хранение. Используйте кошелёк по умолчанию или восстановите его из seed-фразы или ретрансляторов.</string>
     <string name="wallet_nwc_restore_subtitle">Зашифрованная резервная копия NWC с другого устройства</string>
     <string name="wallet_receive_invoice_tab">Счёт</string>

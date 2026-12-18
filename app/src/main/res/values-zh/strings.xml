@@ -889,7 +889,7 @@
     <string name="wallet_connect_lightning">连接 Lightning 钱包以发送和接收 sats。粘贴钱包服务提供商提供的 NWC 连接字符串。</string>
     <string name="wallet_recommended">推荐的钱包</string>
     <string name="wallet_lightning_address_setup">设置 Lightning 地址</string>
-    <string name="wallet_get_username">获取 username@breez.tips 地址</string>
+    <string name="wallet_get_username">获取 username@breez.cash 地址</string>
     <string name="wallet_spark_subtitle">内置自托管。使用默认钱包，或通过助记词/中继恢复。</string>
     <string name="wallet_nwc_restore_subtitle">来自另一台设备的加密 NWC 备份</string>
     <string name="wallet_receive_invoice_tab">发票</string>
