@@ -81,4 +81,57 @@ class MarketplaceListingRevisionsTest {
         val cache = reconcile(old, current)
         assertTrue(visibleMarketplaceRevisions(cache.values, visitor) { it.id != current.id }.isEmpty())
     }
+
+    @Test
+    fun `hide hidden option is owner only and leaves the signed revision unchanged`() {
+        val hidden = listing("b", 101, hidden = true)
+        val public = listing("c", 102, d = "other")
+        assertTrue(Nip99.canFilterHidden(owner, owner))
+        assertFalse(Nip99.canFilterHidden(visitor, owner))
+        assertFalse(Nip99.canFilterHidden(null, owner))
+        assertFalse(Nip99.canFilterHidden(owner, null))
+        assertTrue(Nip99.matchesHiddenFilter(hidden, owner, owner, false))
+        assertFalse(Nip99.matchesHiddenFilter(hidden, owner, owner, true))
+        assertFalse(Nip99.matchesHiddenFilter(hidden, visitor, owner, false))
+        assertFalse(Nip99.matchesHiddenFilter(hidden, visitor, owner, true))
+        assertTrue(Nip99.matchesHiddenFilter(public, owner, owner, true))
+        assertTrue(Nip99.matchesHiddenFilter(hidden, owner, null, true))
+        assertEquals("hidden", Nip99.visibility(hidden))
+    }
+
+    @Test
+    fun `legacy hidden status also obeys visitor and owner filters`() {
+        val hidden = listing("b", 101).copy(tags = listOf(listOf("d", "painting"), listOf("status", "hidden")))
+        assertTrue(Nip99.isHidden(hidden))
+        assertTrue(Nip99.matchesHiddenFilter(hidden, owner, owner, false))
+        assertFalse(Nip99.matchesHiddenFilter(hidden, owner, owner, true))
+        assertFalse(Nip99.matchesHiddenFilter(hidden, visitor, owner, false))
+    }
+
+    @Test
+    fun `seller outbox and common writers keep their temporary connection slots`() {
+        val priority = listOf("seller", "shared", "shared", "indexer1", "indexer2", "configured")
+        val actual = marketplaceStorefrontRelayTargets(priority, listOf("configured", "personal"), 2)
+        assertEquals(setOf("seller", "shared", "configured", "personal"), actual.toSet())
+        assertFalse("indexer1" in actual)
+        assertEquals(actual.size, actual.distinct().size)
+    }
+
+    @Test
+    fun `legacy migration death of an address is authoritative only from its author`() {
+        val legacy = "${Nip99.KIND_LEGACY_PRODUCT}:$owner:painting"
+        val other = "${Nip99.KIND_LEGACY_PRODUCT}:$visitor:painting"
+        val unrelated = "30023:$owner:article"
+        val deletion = listing("d", 103).copy(kind = 5, tags = listOf(
+            listOf("a", legacy), listOf("a", other), listOf("a", unrelated), listOf("a", "${Nip99.KIND_LISTING}:$owner:")
+        ))
+        assertEquals(setOf(legacy), Nip99.marketplaceDeletedAddresses(deletion))
+        val tombstones = mutableMapOf<String, Long>()
+        assertTrue(mergeMarketplaceDeletion(tombstones, deletion))
+        assertFalse(mergeMarketplaceDeletion(tombstones, deletion))
+        assertTrue(isMarketplaceRevisionDeleted(tombstones, listing("a", 100, kind = Nip99.KIND_LEGACY_PRODUCT)))
+        assertFalse(isMarketplaceRevisionDeleted(tombstones, listing("b", 104, kind = Nip99.KIND_LEGACY_PRODUCT)))
+        assertFalse(isMarketplaceRevisionDeleted(tombstones, listing("c", 100)))
+        assertTrue(Nip99.marketplaceDeletedAddresses(deletion.copy(kind = Nip99.KIND_LISTING)).isEmpty())
+    }
 }

@@ -1595,4 +1595,6 @@
     <string name="postilla_favorite_relays_preview_limit">De eerste 100 openbare relays worden getoond.</string>
     <string name="safe_start_test_title">Veilig opstarten testen (Preview)</string>
     <string name="safe_start_test_message">Test van het herstelscherm. Er is geen crash veroorzaakt en er zijn geen gegevens gewist. Kies normaal opstarten om de test te beëindigen.</string>
+    <string name="marketplace_hide_hidden">Verborgen advertenties verbergen</string>
+    <string name="marketplace_publish_partial">Opgeslagen door een relay, maar verspreiding via gedeelde Marketplace-relays is niet bevestigd. Andere accounts kunnen nog een oudere versie zien.</string>
 </resources>

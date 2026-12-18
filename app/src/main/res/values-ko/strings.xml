@@ -1578,4 +1578,6 @@
     <string name="postilla_favorite_relays_preview_limit">처음 100개의 공개 릴레이를 표시합니다.</string>
     <string name="safe_start_test_title">안전 시작 테스트 (Preview)</string>
     <string name="safe_start_test_message">복구 화면 테스트입니다. 충돌을 일으키지 않았으며 사용자 데이터도 삭제되지 않았습니다. 일반 시작을 선택하여 테스트를 종료하세요.</string>
+    <string name="marketplace_hide_hidden">숨긴 상품 숨기기</string>
+    <string name="marketplace_publish_partial">릴레이에 저장되었지만 공유 마켓플레이스 릴레이 전파는 확인되지 않았습니다. 다른 계정에는 이전 버전이 표시될 수 있습니다.</string>
 </resources>

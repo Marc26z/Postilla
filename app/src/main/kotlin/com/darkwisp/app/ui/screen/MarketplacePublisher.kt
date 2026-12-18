@@ -17,3 +17,13 @@ internal suspend fun publishMarketplaceEvent(
         failureMessage = context.getString(R.string.marketplace_publish_unconfirmed)
     )
 }
+
+internal suspend fun publishMarketplaceListingWithCoverage(
+    relayPool: RelayPool,
+    event: NostrEvent,
+    context: Context
+) = com.darkwisp.app.repo.publishMarketplaceEventWithCoverage(
+    relayPool = relayPool,
+    event = event,
+    failureMessage = context.getString(R.string.marketplace_publish_unconfirmed)
+)

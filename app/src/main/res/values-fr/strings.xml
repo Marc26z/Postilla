@@ -1649,4 +1649,6 @@
     <string name="postilla_favorite_relays_preview_limit">Les 100 premiers relais publics sont affichés.</string>
     <string name="safe_start_test_title">Tester le démarrage sécurisé (Preview)</string>
     <string name="safe_start_test_message">Test de la récupération. Aucun arrêt anormal n’a été provoqué et aucune donnée n’a été effacée. Choisissez le démarrage normal pour terminer le test.</string>
+    <string name="marketplace_hide_hidden">Masquer les annonces cachées</string>
+    <string name="marketplace_publish_partial">Enregistré par un relais, mais la diffusion sur les relais partagés du Marketplace reste non confirmée. Les autres comptes peuvent encore voir une ancienne version.</string>
 </resources>

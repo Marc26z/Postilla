@@ -214,7 +214,7 @@ fun MarketplaceScreen(
     sellerName: String? = null,
     canCreateListing: Boolean = true
 ) {
-    val listings by viewModel.listings.collectAsState()
+    val rawListings by viewModel.listings.collectAsState()
     val sellerInventory by viewModel.sellerInventory.collectAsState()
     val sellerInventoryLoaded by viewModel.sellerInventoryLoaded.collectAsState()
     var selectedScope by rememberSaveable { mutableStateOf(MarketplaceScope.MINE) }
@@ -225,6 +225,14 @@ fun MarketplaceScreen(
     val selectedCategory by viewModel.selectedCategory.collectAsState()
     val categories by viewModel.availableCategories.collectAsState()
     val hideSold by viewModel.hideSold.collectAsState()
+    val hideHidden by viewModel.hideHidden.collectAsState()
+    val canFilterHidden = Nip99.canFilterHidden(userPubkey, inventorySeller)
+    val listings = remember(rawListings, userPubkey, inventorySeller, hideHidden) {
+        rawListings.filter {
+            (inventorySeller == null || it.pubkey == inventorySeller) &&
+                Nip99.matchesHiddenFilter(it, userPubkey, inventorySeller, hideHidden)
+        }
+    }
     val selectedLocation by viewModel.selectedLocation.collectAsState()
     val locations by viewModel.availableLocations.collectAsState()
     var moreMenuExpanded by remember { mutableStateOf(false) }
@@ -285,12 +293,12 @@ fun MarketplaceScreen(
         }
     }
 
-    LaunchedEffect(searchQuery, eventRepository) {
-        viewModel.resolveMarketplaceNaddrQuery(searchQuery, eventRepository)
+    LaunchedEffect(selectedScope, scopedFollowed, userPubkey, inventorySeller, relayListRepository, eventRepository, relayPool) {
+        viewModel.load(selectedScope, relayPool, eventRepository, scopedFollowed, userPubkey, relayListRepository, inventorySeller)
     }
 
-    LaunchedEffect(selectedScope, scopedFollowed, userPubkey, inventorySeller, relayListRepository) {
-        viewModel.load(selectedScope, relayPool, eventRepository, scopedFollowed, userPubkey, relayListRepository, inventorySeller)
+    LaunchedEffect(searchQuery, userPubkey, eventRepository) {
+        viewModel.resolveMarketplaceNaddrQuery(searchQuery, eventRepository)
     }
 
     var storefrontWatchlists by remember(inventorySeller, userPubkey) {
@@ -563,6 +571,19 @@ fun MarketplaceScreen(
                                         if (hideSold) Icon(Icons.Filled.Check, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
                                     }
                                 )
+                                if (canFilterHidden) {
+                                    DropdownMenuItem(
+                                        text = { Text(stringResource(R.string.marketplace_hide_hidden)) },
+                                        onClick = {
+                                            viewModel.setHideHidden(!hideHidden)
+                                            moreMenuExpanded = false
+                                        },
+                                        leadingIcon = { Icon(Icons.Filled.VisibilityOff, contentDescription = null) },
+                                        trailingIcon = {
+                                            if (hideHidden) Icon(Icons.Filled.Check, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
+                                        }
+                                    )
+                                }
                             }
                             PostillaDropdownMenu(
                                 expanded = categoriesMenuExpanded,
@@ -700,6 +721,19 @@ fun MarketplaceScreen(
                                         if (hideSold) Icon(Icons.Filled.Check, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
                                     }
                                 )
+                                if (canFilterHidden) {
+                                    DropdownMenuItem(
+                                        text = { Text(stringResource(R.string.marketplace_hide_hidden)) },
+                                        onClick = {
+                                            viewModel.setHideHidden(!hideHidden)
+                                            moreMenuExpanded = false
+                                        },
+                                        leadingIcon = { Icon(Icons.Filled.VisibilityOff, contentDescription = null) },
+                                        trailingIcon = {
+                                            if (hideHidden) Icon(Icons.Filled.Check, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
+                                        }
+                                    )
+                                }
                             }
                             PostillaDropdownMenu(
                                 expanded = categoriesMenuExpanded,
@@ -812,7 +846,8 @@ fun MarketplaceScreen(
                     }
                 }
                 is MarketplaceNaddrLookupState.Found -> {
-                    if (Nip99.matchesSoldFilter(lookup.event, hideSold)) {
+                    if (Nip99.matchesSoldFilter(lookup.event, hideSold) &&
+                        Nip99.matchesHiddenFilter(lookup.event, userPubkey, inventorySeller, hideHidden)) {
                         item(key = Nip99.addressTag(lookup.event)) {
                             Box(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp)) {
                                 MarketplaceListingCard(

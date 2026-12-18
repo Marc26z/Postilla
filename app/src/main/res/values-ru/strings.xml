@@ -1556,4 +1556,6 @@
     <string name="postilla_favorite_relays_preview_limit">Показаны первые 100 общедоступных ретрансляторов.</string>
     <string name="safe_start_test_title">Проверить безопасный запуск (Preview)</string>
     <string name="safe_start_test_message">Проверка экрана восстановления. Сбой не вызывался, данные не удалялись. Выберите обычный запуск для завершения проверки.</string>
+    <string name="marketplace_hide_hidden">Скрыть скрытые объявления</string>
+    <string name="marketplace_publish_partial">Объявление сохранено ретранслятором, но распространение через общие ретрансляторы Marketplace не подтверждено. Другие аккаунты могут видеть старую версию.</string>
 </resources>

@@ -29,7 +29,8 @@ data class Filter(
     /** Uppercase A tags — NIP-22 addressable-root comments (#A). */
     val bigATags: List<String>? = null,
     /** Uppercase L tags — NIP-32 label namespace queries (#L), e.g. mialuna.story. */
-    val bigLTags: List<String>? = null
+    val bigLTags: List<String>? = null,
+    val kTags: List<String>? = null
 ) {
     fun toJsonObject(): JsonObject = buildJsonObject {
         kinds?.let { put("kinds", buildJsonArray { it.forEach { k -> add(JsonPrimitive(k)) } }) }
@@ -41,6 +42,7 @@ data class Filter(
         hTags?.let { put("#h", buildJsonArray { it.forEach { h -> add(JsonPrimitive(h)) } }) }
         tTags?.let { put("#t", buildJsonArray { it.forEach { t -> add(JsonPrimitive(t)) } }) }
         qTags?.let { put("#q", buildJsonArray { it.forEach { q -> add(JsonPrimitive(q)) } }) }
+        kTags?.let { put("#k", buildJsonArray { it.forEach { k -> add(JsonPrimitive(k)) } }) }
         aTags?.let { put("#a", buildJsonArray { it.forEach { a -> add(JsonPrimitive(a)) } }) }
         bigPTags?.let { put("#P", buildJsonArray { it.forEach { p -> add(JsonPrimitive(p)) } }) }
         bigETags?.let { put("#E", buildJsonArray { it.forEach { e -> add(JsonPrimitive(e)) } }) }

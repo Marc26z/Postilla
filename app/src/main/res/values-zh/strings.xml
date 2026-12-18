@@ -1596,4 +1596,6 @@
     <string name="postilla_favorite_relays_preview_limit">显示前 100 个公开中继。</string>
     <string name="safe_start_test_title">测试安全启动（Preview）</string>
     <string name="safe_start_test_message">恢复界面测试。未触发崩溃，也未清除任何用户数据。选择正常启动即可结束测试。</string>
+    <string name="marketplace_hide_hidden">隐藏已隐藏商品</string>
+    <string name="marketplace_publish_partial">已由中继保存，但尚未确认已传播至共享市场中继。其他账户可能仍会看到旧版本。</string>
 </resources>

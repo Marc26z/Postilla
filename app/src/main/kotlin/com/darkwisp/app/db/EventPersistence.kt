@@ -34,7 +34,7 @@ class EventPersistence(
         // Always persist user's own events
         if (event.pubkey == currentUserPubkey) return true
         // Persist notes (kind 1), profiles (kind 0), reactions (kind 7), zap receipts (kind 9735)
-        return event.kind in PERSISTED_KINDS
+        return event.kind in PERSISTED_KINDS || Nip99.marketplaceDeletedAddresses(event).isNotEmpty()
     }
 
     fun persistEvent(event: NostrEvent) {

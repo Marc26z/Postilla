@@ -1597,4 +1597,6 @@
     <string name="postilla_favorite_relays_preview_limit">São apresentados os primeiros 100 relays públicos.</string>
     <string name="safe_start_test_title">Testar inicialização segura (Preview)</string>
     <string name="safe_start_test_message">Teste do ecrã de recuperação. Não foi provocada nenhuma falha nem foram apagados dados. Escolha a inicialização normal para terminar o teste.</string>
+    <string name="marketplace_hide_hidden">Ocultar os ocultos</string>
+    <string name="marketplace_publish_partial">Guardado por um relay, mas a propagação nos relays partilhados do Marketplace não foi confirmada. Outras contas podem continuar a ver uma versão anterior.</string>
 </resources>

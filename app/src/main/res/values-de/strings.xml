@@ -1649,4 +1649,6 @@
     <string name="postilla_favorite_relays_preview_limit">Die ersten 100 öffentlichen Relay-Einträge werden angezeigt.</string>
     <string name="safe_start_test_title">Sicheren Start testen (Preview)</string>
     <string name="safe_start_test_message">Test des Wiederherstellungsbildschirms. Kein Absturz wurde ausgelöst und keine Daten wurden gelöscht. Wähle den normalen Start, um den Test zu beenden.</string>
+    <string name="marketplace_hide_hidden">Ausgeblendete verbergen</string>
+    <string name="marketplace_publish_partial">Von einem Relay gespeichert, aber die Verteilung über gemeinsame Marketplace-Relays ist nicht bestätigt. Andere Konten sehen möglicherweise noch eine ältere Version.</string>
 </resources>

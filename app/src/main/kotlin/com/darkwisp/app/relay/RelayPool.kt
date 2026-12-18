@@ -985,8 +985,24 @@ class RelayPool(private var prefs: SharedPreferences? = null) {
 
             cleanupEphemeralRelays()
             if (ephemeralRelays.size >= MAX_EPHEMERAL) {
-                Log.w("RLC", "[Pool] Marketplace write relay skipped: ephemeral capacity reached ($url)")
-                continue
+                // Reclaim only an idle, non-target temporary socket; never evict a
+                // live subscription or a requested Marketplace writer to publish.
+                val idle = ephemeralLastUsed.entries
+                    .filter { it.key !in requested && activeSubscriptions[it.key].isNullOrEmpty() }
+                    .minByOrNull { it.value }?.key
+                if (idle != null) {
+                    ephemeralRelays.remove(idle)?.disconnect()
+                    ephemeralLastUsed.remove(idle)
+                    relayIndex.remove(idle)
+                    cancelRelayJobs(idle)
+                    activeSubscriptions.remove(idle)
+                    subscriptionTracker.untrackRelay(idle)
+                    authenticatedRelays.remove(idle)
+                }
+                if (ephemeralRelays.size >= MAX_EPHEMERAL) {
+                    Log.w("RLC", "[Pool] Marketplace write relay skipped: ephemeral capacity reached ($url)")
+                    continue
+                }
             }
 
             val relay = Relay(RelayConfig(url, read = true, write = true), clientProvider, scope)

@@ -41,7 +41,6 @@ object PeerRelayListLookup {
             limit = 1
         )
         val reqMsg = ClientMessage.req(subId, filter)
-        val closeMsg = ClientMessage.close(subId)
         // The peer's kind 10002 may be stored on marketplace-specific relays or
         // on relays explicitly supplied by an NIP-19 reference.
         val discoveryRelayUrls = (
@@ -107,10 +106,7 @@ object PeerRelayListLookup {
             } finally {
                 eoseCollector.cancelAndJoin()
                 collector.cancelAndJoin()
-                for (url in discoveryRelayUrls) {
-                    relayPool.sendToRelayOrEphemeral(url, closeMsg, skipBadCheck = true)
-                }
-                relayPool.sendToAll(closeMsg)
+                relayPool.closeOnAllRelays(subId)
             }
         }
 

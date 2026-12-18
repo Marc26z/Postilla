@@ -175,9 +175,31 @@ object Nip99 {
     fun isOwnedListing(event: NostrEvent, pubkey: String?): Boolean =
         !pubkey.isNullOrBlank() && isMarketplaceKind(event.kind) && event.pubkey.equals(pubkey, ignoreCase = true)
 
+    /** Marketplace migration/withdrawal uses signed NIP-09 address deletions.
+     * An address belonging to another author or another kind is never authoritative. */
+    fun marketplaceDeletedAddresses(event: NostrEvent): Set<String> {
+        if (event.kind != Nip09.KIND_DELETION) return emptySet()
+        return Nip09.getDeletedAddresses(event).filterTo(mutableSetOf()) { address ->
+            val parts = address.split(":", limit = 3)
+            parts.size == 3 && parts[0].toIntOrNull()?.let(::isMarketplaceKind) == true &&
+                parts[1] == event.pubkey && parts[2].isNotBlank()
+        }
+    }
+
+    fun isHidden(event: NostrEvent): Boolean =
+        visibility(event) == "hidden" || status(event) == "hidden"
+
     /** Hidden listings are visible only to their author. */
     fun isVisibleToViewer(event: NostrEvent, viewerPubkey: String?): Boolean =
-        (visibility(event) != "hidden" && status(event) != "hidden") || isOwnedListing(event, viewerPubkey)
+        !isHidden(event) || isOwnedListing(event, viewerPubkey)
+
+    /** This local display preference is meaningful only in the viewer's own storefront. */
+    fun canFilterHidden(viewerPubkey: String?, sellerPubkey: String?): Boolean =
+        !viewerPubkey.isNullOrBlank() && viewerPubkey.equals(sellerPubkey, ignoreCase = true)
+
+    fun matchesHiddenFilter(event: NostrEvent, viewerPubkey: String?, sellerPubkey: String?, hideHidden: Boolean): Boolean =
+        isVisibleToViewer(event, viewerPubkey) &&
+            (!hideHidden || !canFilterHidden(viewerPubkey, sellerPubkey) || !isHidden(event))
 
     fun matchesLocation(event: NostrEvent, selectedLocation: String?): Boolean {
         val selected = selectedLocation?.trim()?.takeIf { it.isNotEmpty() } ?: return true
