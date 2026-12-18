@@ -1556,13 +1556,13 @@ class EventRepository(val profileRepo: ProfileRepository? = null, val muteRepo: 
         if (!Nip99.isMarketplaceKind(kind) || author.isBlank() || dTag.isBlank() ||
             muteRepo?.isBlocked(author) == true
         ) return null
-        return eventPersistence
-            ?.getEventsByAuthorAndKind(author, kind, limit)
-            .orEmpty()
-            .asSequence()
-            .filter(::isVisible)
-            .filter { matchesAddressableEventCoordinate(it, kind, author, dTag) }
-            .maxWithOrNull(compareBy<NostrEvent> { it.created_at }.thenBy { it.id })
+        return Nip01EventOrder.newest(
+            eventPersistence
+                ?.getEventsByAuthorAndKind(author, kind, limit)
+                .orEmpty()
+                .filter(::isVisible)
+                .filter { matchesAddressableEventCoordinate(it, kind, author, dTag) }
+        )
     }
 
     fun findPersistedNip99Listing(author: String, dTag: String, limit: Int = 2_000): NostrEvent? =
