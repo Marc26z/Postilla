@@ -620,21 +620,36 @@ class StartupCoordinator(
 
             val follows: List<String>
 
-            suspend fun seedStartupFeed(authors: List<String>) {
-                val owner = getUserPubkey() ?: return
-                val seedAuthors = authors.toSet() + owner
-                eventPersistence?.let { persistence ->
-                    val cached = withContext(processingContext) {
-                        persistence.seedCache(limit = 2000, authors = seedAuthors)
+            val owner = getUserPubkey()
+            val cachedAuthors = cachedFollows.map { it.pubkey }
+            fun seedStartupFeed(authors: List<String>) = launch {
+                val persistence = eventPersistence ?: return@launch
+                val account = owner ?: return@launch
+                val seedAuthors = authors.toSet() + account
+                // First paint is independent of relay discovery. Verify bounded slices
+                // on IO, then apply them on the same dispatcher as incoming events.
+                val pages = if (Runtime.getRuntime().maxMemory() <= 256L * 1024 * 1024)
+                    listOf(64, 192) else listOf(96, 416)
+                var offset = 0L
+                for (size in pages) {
+                    if (getUserPubkey() != account) break
+                    val cached = withContext(kotlinx.coroutines.Dispatchers.IO) {
+                        persistence.seedCache(limit = size, authors = seedAuthors, offset = offset)
                     }
                     if (cached.isNotEmpty()) {
                         withContext(processingContext) {
+                            if (getUserPubkey() != account) return@withContext
                             eventRepo.seedFromObjectBox(cached)
-                            eventRepo.rebuildFeedFromCache()
+                            eventRepo.rebuildFeedFromCache(sinceTimestamp = 0L)
+                            com.darkwisp.app.performance.PerformanceStats.seed(cached.size)
                         }
                     }
+                    offset += size
+                    if (offset == pages.first().toLong()) delay(350)
                 }
             }
+            feedSub.applyAuthorFilterForFeedType(feedSub.feedType.value)
+            val localSeed = seedStartupFeed(cachedAuthors)
 
             if (isColdStart) {
                 Log.d("StartupCoord", "init: cold start (${cachedFollows.size} cached follows, needsRecompute=${relayScoreBoard.needsRecompute()})")
@@ -694,12 +709,7 @@ class StartupCoordinator(
                 // Warm start: connect + background self-data refresh, no discovery UI
                 Log.d("StartupCoord", "init: warm start (${cachedFollows.size} cached follows, scoreboard valid)")
                 feedSub._initLoadingState.value = InitLoadingState.WarmLoading
-                follows = cachedFollows.map { it.pubkey }
-
-                // Populate the new owner's cached feed before the network wait.
-                // Keep self-data/DM subscriptions and relay connection ordering unchanged.
-                feedSub.applyAuthorFilterForFeedType(feedSub.feedType.value)
-                seedStartupFeed(follows)
+                follows = cachedAuthors
 
                 relayPool.awaitAnyConnected(minCount = minOf(3, relayCount), timeoutMs = 5_000)
                 // Fire-and-forget self-data refresh — catch exceptions so a self-data failure
@@ -720,12 +730,10 @@ class StartupCoordinator(
             Log.d("StartupCoord", "Subscribing feed, feedType=${feedSub.feedType.value}")
             feedSub.applyAuthorFilterForFeedType(feedSub.feedType.value)
 
-            // Seed eventCache from ObjectBox so the feed is populated immediately on warm
-            // starts, before the relay response arrives. The relay subscription only needs
-            // to top up with events newer than the saved since timestamp.
-            // Filtered to the current account's follow set so switching accounts never seeds
-            // the other account's posts; all query + cache rebuild runs off the main thread.
-            if (isColdStart) seedStartupFeed(follows)
+            if (isColdStart && cachedAuthors.toSet() != follows.toSet()) {
+                localSeed.cancel()
+                seedStartupFeed(follows)
+            }
 
             feedSub._initLoadingState.value = InitLoadingState.Subscribing
             feedSub.subscribeFeed()

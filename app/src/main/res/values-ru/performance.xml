@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="perf_title">Производительность и данные</string>
+    <string name="perf_save">Экономия</string>
+    <string name="perf_fast">Производительность</string>
+    <string name="perf_explain">Экономия отключает автозагрузку и воспроизведение медиа. Производительность раньше загружает аватары. Ограничения Android и настройки изображений сохраняются.</string>
+    <string name="perf_clips">Кэш общедоступных видео</string>
+    <string name="perf_clear">Очистить кэш видео</string>
+    <string name="perf_confirm">Некоторые видео придётся загрузить заново. Ваши файлы и сообщения сохранятся.</string>
+    <string name="perf_local">Локальная диагностика</string>
+    <string name="perf_legend">Выборка сеанса. DRAW и FEED показывают время с запуска. WS считает единицы текста, IMG — наблюдаемые байты. EOSE_MS суммируется. Число дубликатов не измеряет экономию трафика.</string>
+    <string name="perf_refresh">Обновить</string>
+    <string name="perf_reset">Сбросить счётчики</string>
+    <string name="perf_offline">Нет сети · Сохранённые данные могут устареть</string>
+</resources>

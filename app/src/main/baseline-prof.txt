@@ -1,3 +1,6 @@
+HSPLcom/darkwisp/app/WispApp;->onCreate()V
+HSPLcom/darkwisp/app/db/EventPersistence;->seedCache(**)**
+HSPLcom/darkwisp/app/performance/RuntimePolicy;->verified(**)**
 HSPLcom/darkwisp/app/MainActivity;->**(**)**
 HSPLcom/darkwisp/app/MainActivityKt;->**(**)**
 

@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="perf_title">パフォーマンスとデータ</string>
+    <string name="perf_save">節約</string>
+    <string name="perf_fast">高性能</string>
+    <string name="perf_explain">節約ではメディアの自動読み込みと自動再生を停止します。高性能ではアバターの先読みを早めます。Android の制限と画像設定は常に優先されます。</string>
+    <string name="perf_clips">公開動画のキャッシュ</string>
+    <string name="perf_clear">動画キャッシュを消去</string>
+    <string name="perf_confirm">一部の動画は再ダウンロードが必要です。ファイルやメッセージは保持されます。</string>
+    <string name="perf_local">ローカル診断</string>
+    <string name="perf_legend">セッションの標本です。DRAW と FEED は起動からの時間、WS はテキスト単位、IMG は観測したバイト数、EOSE_MS は累計です。重複数は通信の削減量を示しません。</string>
+    <string name="perf_refresh">更新</string>
+    <string name="perf_reset">カウンターをリセット</string>
+    <string name="perf_offline">オフライン · 保存済みの内容が古い場合があります</string>
+</resources>

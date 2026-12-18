@@ -1,6 +1,10 @@
 package com.darkwisp.app
 
 import android.content.Context
+import androidx.core.view.doOnPreDraw
+import com.darkwisp.app.performance.PerformanceMode
+import com.darkwisp.app.performance.PerformanceStats
+import com.darkwisp.app.performance.Mode
 import android.content.Intent
 import android.os.Bundle
 import androidx.activity.SystemBarStyle
@@ -93,6 +97,7 @@ class MainActivity : FragmentActivity() {
         deepLinkReferencedEventId.value = intent?.getStringExtra(EXTRA_NOTIFICATION_REFERENCED_EVENT_ID)
         deepLinkDmPeerPubkey.value = intent?.getStringExtra(EXTRA_NOTIFICATION_DM_PEER_PUBKEY)
         deepLinkDmConversationKey.value = intent?.getStringExtra(EXTRA_NOTIFICATION_DM_CONVERSATION_KEY)
+        if (PerformanceStats.preview) window.decorView.doOnPreDraw { PerformanceStats.drawn() }
         setContent {
             val updateOffer by PostillaUpdateManager.availableUpdate.collectAsState()
             var updateDownloading by remember { mutableStateOf(false) }
@@ -125,11 +130,29 @@ class MainActivity : FragmentActivity() {
             var wifiAvailable by remember {
                 mutableStateOf(ConnectivityFlow.isWifiConnected(this@MainActivity))
             }
+            var offline by remember { mutableStateOf(false) }
+            val mode by PerformanceMode.mode.collectAsState()
+            val limited by PerformanceMode.restricted.collectAsState()
+            val foreground by PerformanceMode.foreground.collectAsState()
+            DisposableEffect(Unit) {
+                val monitor = object : android.content.BroadcastReceiver() {
+                    override fun onReceive(context: Context, intent: Intent) = PerformanceMode.refresh(context)
+                }
+                androidx.core.content.ContextCompat.registerReceiver(
+                    this@MainActivity, monitor, android.content.IntentFilter().apply {
+                        addAction(android.os.PowerManager.ACTION_POWER_SAVE_MODE_CHANGED)
+                        addAction(android.net.ConnectivityManager.ACTION_RESTRICT_BACKGROUND_CHANGED)
+                    }, androidx.core.content.ContextCompat.RECEIVER_NOT_EXPORTED
+                )
+                onDispose { unregisterReceiver(monitor) }
+            }
             var cellularAvailable by remember { mutableStateOf(false) }
             LaunchedEffect(Unit) {
                 ConnectivityFlow.observe(this@MainActivity).collect {
                     // Inspect Android's active default network, not merely any available
                     // Wi-Fi/cellular transport reported by NetworkCallback.
+                    offline = it is com.darkwisp.app.relay.ConnectivityStatus.Off
+                    PerformanceStats.offline = offline
                     wifiAvailable = ConnectivityFlow.isWifiConnected(this@MainActivity)
                     cellularAvailable = ConnectivityFlow.isCellularConnected(this@MainActivity)
                 }
@@ -179,16 +202,17 @@ class MainActivity : FragmentActivity() {
 
             val pipActive by PipController.pipState.collectAsState()
             val imageSettings by com.darkwisp.app.images.PublicImages.settings.collectAsState()
-            val saveData = imageSettings.quality == com.darkwisp.app.images.Quality.SAVE
+            val saveData = imageSettings.quality == com.darkwisp.app.images.Quality.SAVE || mode == Mode.SAVE
             val effectiveMediaSettings = mediaSettings.copy(
                 autoLoadMedia = !saveData && mediaSettings.autoLoadMedia &&
                     (wifiAvailable || (cellularAvailable && mediaSettings.allowCellularAutoLoad)),
-                videoAutoPlay = !saveData && mediaSettings.videoAutoPlay && wifiAvailable && pipActive == null
+                videoAutoPlay = !saveData && !limited && foreground && mediaSettings.videoAutoPlay && wifiAvailable && pipActive == null
             )
 
             PostillaTheme(isDarkTheme = isDarkTheme, isLargeText = isLargeText) {
                 CompositionLocalProvider(LocalMediaSettings provides effectiveMediaSettings) {
                     Column(modifier = Modifier.fillMaxSize()) {
+                        if (offline) com.darkwisp.app.performance.OfflineNotice()
                         updateOffer?.let { offer ->
                             PostillaUpdateBanner(
                                 versionName = offer.versionName,
@@ -262,10 +286,13 @@ class MainActivity : FragmentActivity() {
 
     override fun onStart() {
         super.onStart()
+        PerformanceMode.foreground.value = true
+        if (!recoveryMode) PerformanceMode.refresh(this)
         if (!recoveryMode) SafeStartupGuard.enterNormal(startupToken)
     }
 
     override fun onStop() {
+        PerformanceMode.foreground.value = false
         SafeStartupGuard.leaveNormal(startupToken)
         super.onStop()
     }

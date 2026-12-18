@@ -61,7 +61,7 @@ fun LoadingScreen(
     LaunchedEffect(feed.size, generation, switching) {
         feedSettled = false
         if (!switching && feed.isNotEmpty()) {
-            delay(400)
+            delay(180)
             feedSettled = true
         }
     }
@@ -85,8 +85,7 @@ fun LoadingScreen(
     // Minimum display time
     LaunchedEffect(generation, switching) {
         if (switching) return@LaunchedEffect
-        // Switching an existing account does not need the cold-start splash delay.
-        delay(if (generation > 0) 400L else 1500L)
+        delay(320L)
         minTimeElapsed = true
     }
 
@@ -97,10 +96,7 @@ fun LoadingScreen(
         timedOut = true
     }
 
-    // Navigate when ready: require Done + feed content, or 5+ notes and a quiet
-    // feed. The feedSettled requirement means we never dismiss the exact moment
-    // new events land mid-insert — dismissal always lands on a stable, fully
-    // painted feed (cards no longer visibly pop in behind the transition).
+    // A settled, non-empty feed for this account can be shown during discovery.
     LaunchedEffect(minTimeElapsed, initLoadingState, timedOut, feed.size, initialLoadDone, feedSettled, generation, switching) {
         if (switching || viewModel.accountSwitching.value || generation != viewModel.accountGeneration.value) return@LaunchedEffect
         val initDone = initLoadingState == InitLoadingState.Done
@@ -112,21 +108,8 @@ fun LoadingScreen(
             // Safety: init finished but no notes arrived — don't wait forever
             viewModel.markLoadingComplete()
             onReady()
-        } else if (minTimeElapsed && initDone && feedReady) {
-            // Brief settle so "Done" state is visible
-            delay(300)
-            if (viewModel.accountSwitching.value || generation != viewModel.accountGeneration.value) return@LaunchedEffect
-            viewModel.markLoadingComplete()
-            onReady()
-        } else if (minTimeElapsed && feedReady && feedSettled &&
-            initLoadingState == InitLoadingState.WarmLoading) {
-            // Warm startup has already seeded the current account's cache.
-            // Relay connection and self-data refresh can finish behind the feed.
-            viewModel.markLoadingComplete()
-            onReady()
-        } else if (minTimeElapsed && feed.size >= 5 && feedSettled) {
-            // Early exit: enough notes to show a useful feed and the feed has gone
-            // quiet — don't wait for full EOSE, notes keep trickling after.
+        } else if (minTimeElapsed && feedReady && (feedSettled || initDone) &&
+            pubkey == viewModel.getUserPubkey()) {
             viewModel.markLoadingComplete()
             onReady()
         }

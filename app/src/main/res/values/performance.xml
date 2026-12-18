@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="perf_title">Performance and data</string>
+    <string name="perf_save">Save resources</string>
+    <string name="perf_fast">Performance</string>
+    <string name="perf_explain">Save turns off automatic media loading and playback. Performance starts avatar prefetch sooner. Android limits and image preferences always apply.</string>
+    <string name="perf_clips">Public video cache</string>
+    <string name="perf_clear">Clear cached clips</string>
+    <string name="perf_confirm">Some clips may need downloading again. Your files and messages will stay on this device.</string>
+    <string name="perf_local">Local diagnostics</string>
+    <string name="perf_legend">Session sample. DRAW and FEED are elapsed times since app initialization. WS counts text units, IMG counts observed bytes. EOSE_MS is cumulative. Duplicate events do not measure traffic saved.</string>
+    <string name="perf_refresh">Refresh</string>
+    <string name="perf_reset">Reset counters</string>
+    <string name="perf_offline">Offline · Saved content may be out of date</string>
+</resources>

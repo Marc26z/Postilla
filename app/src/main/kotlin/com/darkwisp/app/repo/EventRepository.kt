@@ -451,6 +451,7 @@ class EventRepository(val profileRepo: ProfileRepository? = null, val muteRepo: 
 
     /** Visibility filter shared by all observation snapshots (no disk I/O). */
     private fun isVisible(event: NostrEvent): Boolean {
+        if (!com.darkwisp.app.performance.RuntimePolicy.current(event, System.currentTimeMillis() / 1000)) return false
         if (muteRepo?.isBlocked(event.pubkey) == true) return false
         if (deletedEventsRepo?.isEventDeleted(event) == true) return false
         if ((event.kind == 1 || event.kind == Nip22.KIND_COMMENT) &&
@@ -755,7 +756,7 @@ class EventRepository(val profileRepo: ProfileRepository? = null, val muteRepo: 
             eventCache[event.id] = event
             trackIncoming(event)
         }
-        eventPersistence?.persistEvent(event)
+        if (!isPrivate(event.id)) eventPersistence?.persistEvent(event)
         relayHintStore?.extractHintsFromTags(event)
         insertReplyFeedEvent(event)
 
@@ -1434,7 +1435,7 @@ class EventRepository(val profileRepo: ProfileRepository? = null, val muteRepo: 
         // Don't persist future-dated notes — scheduled posts fetched from the scheduler
         // relay would poison the ObjectBox cache and the feed's since filter on next boot.
         if (event.created_at <= System.currentTimeMillis() / 1000 + 30) {
-            eventPersistence?.persistEvent(event)
+            if (!isPrivate(event.id)) eventPersistence?.persistEvent(event)
         }
         relayHintStore?.extractHintsFromTags(event)
         if (event.kind == 0) {
@@ -1665,7 +1666,7 @@ class EventRepository(val profileRepo: ProfileRepository? = null, val muteRepo: 
         for (event in events) {
             if (event.kind != 0 && event.kind != 1 && event.kind != Nip22.KIND_COMMENT && event.kind != 20 && event.kind != 21 && event.kind != 22 &&
                 !Nip71.isAddressableVideoKind(event.kind) && event.kind != 1068 && event.kind != 6969 && event.kind != 30023) continue
-            if (muteRepo?.isBlocked(event.pubkey) == true) continue
+            if (!isVisible(event) || isPrivate(event.id)) continue
             if (!seenEventIds.add(event.id)) continue
             eventCache[event.id] = event
             trackIncoming(event)
@@ -2382,29 +2383,32 @@ class EventRepository(val profileRepo: ProfileRepository? = null, val muteRepo: 
      */
     fun rebuildFeedFromCache(sinceTimestamp: Long = System.currentTimeMillis() / 1000 - 60 * 60 * 24) {
         val snapshot = eventCache
-        val latestArticleIds = snapshot.values
-            .asSequence()
-            .filter { it.kind == Nip23.KIND_LONG_FORM && Nip23.dTag(it).isNotBlank() }
-            .groupBy { it.pubkey to Nip23.dTag(it) }
-            .mapValues { (_, revisions) -> Nip01EventOrder.newest(revisions)?.id }
-        val latestNip71VideoIds = snapshot.values
-            .asSequence()
-            .filter { Nip71.isAddressableVideoKind(it.kind) && !Nip71.getDTag(it).isNullOrBlank() }
-            .groupBy { Triple(it.kind, it.pubkey, Nip71.getDTag(it).orEmpty()) }
-            .mapValues { (_, revisions) -> Nip01EventOrder.newest(revisions)?.id }
+        val now = System.currentTimeMillis() / 1000
+        val latest = HashMap<Triple<Int, String, String>, NostrEvent>()
+        for (event in snapshot.values) {
+            val d = when {
+                event.kind == Nip23.KIND_LONG_FORM -> Nip23.dTag(event)
+                Nip71.isAddressableVideoKind(event.kind) -> Nip71.getDTag(event).orEmpty()
+                else -> continue
+            }
+            if (isPrivate(event.id) || event.created_at > now + 30) continue
+            val key = Triple(event.kind, event.pubkey, d)
+            val previous = latest[key]
+            if (previous == null || Nip01EventOrder.isNewer(event, previous)) latest[key] = event
+        }
         var inserted = 0
         for ((_, event) in snapshot) {
             if (event.kind != 1 && event.kind != 20 && event.kind != 21 && event.kind != 22 &&
                 !Nip71.isAddressableVideoKind(event.kind) && event.kind != 1068 && event.kind != 6969 && event.kind != Nip23.KIND_LONG_FORM) continue
             if (com.darkwisp.app.nostr.Stories.isStoryEvent(event)) continue
             if (event.kind == Nip23.KIND_LONG_FORM &&
-                latestArticleIds[event.pubkey to Nip23.dTag(event)] != event.id
+                latest[Triple(event.kind, event.pubkey, Nip23.dTag(event))]?.id != event.id
             ) continue
             if (Nip71.isAddressableVideoKind(event.kind) &&
-                latestNip71VideoIds[Triple(event.kind, event.pubkey, Nip71.getDTag(event).orEmpty())] != event.id
+                latest[Triple(event.kind, event.pubkey, Nip71.getDTag(event).orEmpty())]?.id != event.id
             ) continue
-            if (event.created_at < sinceTimestamp) continue
-            if (event.created_at > System.currentTimeMillis() / 1000 + 30) continue  // skip future-dated (scheduled) notes
+            if (event.created_at < sinceTimestamp || event.created_at > now + 30) continue
+            if (isPrivate(event.id) || !isVisible(event)) continue
             if (muteRepo?.isEventMuted(event) == true) continue
             if (muteRepo?.isBlocked(event.pubkey) == true) continue
             if (deletedEventsRepo?.isDeleted(event.id) == true) continue

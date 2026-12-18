@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="perf_title">Rendimiento y datos</string>
+    <string name="perf_save">Ahorro</string>
+    <string name="perf_fast">Rendimiento</string>
+    <string name="perf_explain">Ahorro desactiva la carga y reproducción automáticas. Rendimiento adelanta la precarga de avatares. Se respetan los límites de Android y las preferencias de imágenes.</string>
+    <string name="perf_clips">Caché de vídeos públicos</string>
+    <string name="perf_clear">Vaciar caché de vídeos</string>
+    <string name="perf_confirm">Tal vez debas descargar algunos vídeos de nuevo. Se conservarán tus archivos y mensajes.</string>
+    <string name="perf_local">Diagnóstico local</string>
+    <string name="perf_legend">Muestra de sesión. DRAW y FEED miden el tiempo desde el inicio. WS cuenta unidades de texto, IMG bytes observados. EOSE_MS es acumulativo. Los duplicados no miden el tráfico ahorrado.</string>
+    <string name="perf_refresh">Actualizar</string>
+    <string name="perf_reset">Reiniciar contadores</string>
+    <string name="perf_offline">Sin conexión · El contenido guardado podría estar desactualizado</string>
+</resources>

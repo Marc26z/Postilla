@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="perf_title">Leistung und Daten</string>
+    <string name="perf_save">Sparen</string>
+    <string name="perf_fast">Leistung</string>
+    <string name="perf_explain">Sparen deaktiviert automatisches Laden und Abspielen. Leistung lädt Profilbilder früher vor. Android-Limits und Bildeinstellungen bleiben gültig.</string>
+    <string name="perf_clips">Öffentlicher Videocache</string>
+    <string name="perf_clear">Videocache leeren</string>
+    <string name="perf_confirm">Einige Videos müssen eventuell erneut geladen werden. Dateien und Nachrichten bleiben erhalten.</string>
+    <string name="perf_local">Lokale Diagnose</string>
+    <string name="perf_legend">Sitzungsstichprobe. DRAW und FEED messen die Zeit seit dem App-Start. WS zählt Texteinheiten, IMG erfasste Bytes. EOSE_MS ist kumulativ. Duplikate messen keine Dateneinsparung.</string>
+    <string name="perf_refresh">Aktualisieren</string>
+    <string name="perf_reset">Zähler zurücksetzen</string>
+    <string name="perf_offline">Offline · Gespeicherte Inhalte können veraltet sein</string>
+</resources>

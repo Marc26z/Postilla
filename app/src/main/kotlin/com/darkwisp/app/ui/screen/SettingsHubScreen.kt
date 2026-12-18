@@ -77,11 +77,21 @@ fun SettingsHubScreen(
     onRelayHealth: () -> Unit,
     onConsole: () -> Unit
 ) {
+    val performance = androidx.compose.runtime.saveable.rememberSaveable {
+        androidx.compose.runtime.mutableStateOf(false)
+    }
     val images = androidx.compose.runtime.saveable.rememberSaveable {
         androidx.compose.runtime.mutableStateOf(false)
     }
     if (images.value) {
         com.darkwisp.app.images.ImageSettingsScreen { images.value = false }
+        return
+    }
+    if (performance.value) {
+        com.darkwisp.app.performance.PerformanceScreen(
+            back = { performance.value = false }, images = { images.value = true },
+            relayHealth = onRelayHealth, appearance = onInterface
+        )
         return
     }
     val uriHandler = LocalUriHandler.current
@@ -104,6 +114,7 @@ fun SettingsHubScreen(
         Column(Modifier.fillMaxSize().padding(padding).verticalScroll(rememberScrollState()).padding(bottom = 88.dp)) {
             val entries = listOf(
                 Triple(R.string.drawer_interface, Icons.Outlined.Tune, onInterface),
+                Triple(R.string.perf_title, Icons.Outlined.TrackChanges, { performance.value = true }),
                 Triple(R.string.image_settings, Icons.Outlined.Image, { images.value = true }),
                 Triple(R.string.drawer_translations, Icons.Outlined.Translate, onTranslations),
                 Triple(R.string.nav_notifications, Icons.Outlined.Notifications, onNotifications),

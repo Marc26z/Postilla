@@ -209,11 +209,14 @@ internal object PublicImages : Interceptor, CacheStrategy {
     }
 
     suspend fun prefetch(context: Context, urls: List<String>, cellularAllowed: Boolean) {
-        delay(180)
+        val performance = com.darkwisp.app.performance.PerformanceMode
+        if (performance.constrained()) return
+        delay(if (performance.mode.value == com.darkwisp.app.performance.Mode.FAST) 90L else 180L)
         withContext(Dispatchers.IO) {
             val cm = context.getSystemService(ConnectivityManager::class.java) ?: return@withContext
             val power = context.getSystemService(PowerManager::class.java)
             for (url in urls.distinct().take(2)) {
+                if (performance.constrained()) break
                 val wifi = ConnectivityFlow.isWifiConnected(context)
                 val cellular = cellularAllowed && ConnectivityFlow.isCellularConnected(context)
                 if (!settings.value.allowPrefetch(wifi, cellular, power?.isPowerSaveMode == true ||

@@ -31,6 +31,7 @@ class WispApp : Application(), SingletonImageLoader.Factory {
 
     override fun onCreate() {
         super.onCreate()
+        com.darkwisp.app.performance.PerformanceStats.started()
         CrashHandler.install(this)
         DiagnosticLogger.init(this)
         TorPreferences.init(this)
@@ -51,11 +52,21 @@ class WispApp : Application(), SingletonImageLoader.Factory {
         // keep it off the main thread so it doesn't gate first frame. Rates populate
         // asynchronously regardless, and consumers already handle the empty initial map.
         MainScope().launch(Dispatchers.IO) {
+            com.darkwisp.app.performance.PerformanceMode.load(this@WispApp)
             PublicImages.load(this@WispApp)
             ExchangeRateRepository.init(applicationContext)
+            com.darkwisp.app.performance.PublicVideo.initialize(applicationContext)
         }
         PostillaUpdateScheduler.schedule(this)
         reportBaselineProfileStatus()
+    }
+
+    override fun onTrimMemory(level: Int) {
+        super.onTrimMemory(level)
+        if (level >= android.content.ComponentCallbacks2.TRIM_MEMORY_RUNNING_LOW) {
+            com.darkwisp.app.performance.PerformanceMode.pressure()
+            com.darkwisp.app.performance.PerformanceStats.trim()
+        }
     }
 
     // Sideloaded installs get no install-time AOT from the store, so surface whether the
@@ -70,6 +81,7 @@ class WispApp : Application(), SingletonImageLoader.Factory {
         executor.execute {
             try {
                 val status = ProfileVerifier.getCompilationStatusAsync().get(20, TimeUnit.SECONDS)
+                com.darkwisp.app.performance.PerformanceStats.compiled = status.isCompiledWithProfile
                 val msg = "compiledWithProfile=${status.isCompiledWithProfile} " +
                     "enqueuedForCompilation=${status.hasProfileEnqueuedForCompilation()} " +
                     "installResultCode=${status.profileInstallResultCode}"

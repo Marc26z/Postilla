@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="perf_title">Prestaties en data</string>
+    <string name="perf_save">Besparen</string>
+    <string name="perf_fast">Prestaties</string>
+    <string name="perf_explain">Besparen stopt automatisch laden en afspelen. Prestaties laadt avatars eerder vooraf. Android-limieten en afbeeldingsvoorkeuren blijven gelden.</string>
+    <string name="perf_clips">Openbare videocache</string>
+    <string name="perf_clear">Videocache wissen</string>
+    <string name="perf_confirm">Sommige video’s moeten mogelijk opnieuw worden gedownload. Je bestanden en berichten blijven behouden.</string>
+    <string name="perf_local">Lokale diagnostiek</string>
+    <string name="perf_legend">Sessiemeting. DRAW en FEED meten de tijd sinds de start. WS telt teksteenheden, IMG waargenomen bytes. EOSE_MS is cumulatief. Duplicaten meten geen bespaard verkeer.</string>
+    <string name="perf_refresh">Vernieuwen</string>
+    <string name="perf_reset">Tellers resetten</string>
+    <string name="perf_offline">Offline · Opgeslagen inhoud kan verouderd zijn</string>
+</resources>

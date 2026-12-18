@@ -85,12 +85,16 @@ internal class BatchWriter<T>(
         }
     }
 
-    fun enqueue(value: T) {
+    fun enqueue(value: T) { tryEnqueue(value) }
+
+    fun tryEnqueue(value: T): Boolean {
         if (!queue.trySend(Command.Value(value)).isSuccess) {
             // Dropped after close: report instead of throwing so post-teardown relay
             // events can never crash the ingest hot path.
             onFailure(IllegalStateException("Persistence writer is closed; dropped one write"))
+            return false
         }
+        return true
     }
 
     /** Waits for writes accepted before this call; failures are not silently acknowledged. */

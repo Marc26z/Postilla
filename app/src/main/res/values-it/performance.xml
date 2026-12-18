@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="perf_title">Prestazioni e dati</string>
+    <string name="perf_save">Risparmio</string>
+    <string name="perf_fast">Prestazioni</string>
+    <string name="perf_explain">Risparmio disattiva il caricamento e la riproduzione automatica dei media. Prestazioni anticipa il precaricamento degli avatar. Restano validi i limiti Android e le preferenze immagini.</string>
+    <string name="perf_clips">Cache video pubblici</string>
+    <string name="perf_clear">Svuota cache video</string>
+    <string name="perf_confirm">Potrebbe essere necessario riscaricare alcuni video. I tuoi file e messaggi resteranno sul dispositivo.</string>
+    <string name="perf_local">Diagnostica locale</string>
+    <string name="perf_legend">Campione della sessione. DRAW e FEED misurano il tempo dall’avvio dell’app. WS conta unità di testo, IMG i byte osservati. EOSE_MS è cumulativo. I duplicati non misurano il traffico risparmiato.</string>
+    <string name="perf_refresh">Aggiorna</string>
+    <string name="perf_reset">Azzera contatori</string>
+    <string name="perf_offline">Offline · I contenuti salvati potrebbero essere datati</string>
+</resources>

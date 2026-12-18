@@ -392,6 +392,7 @@ fun FeedScreen(
     val trendingUsersLoading by viewModel.trendingUsersLoading.collectAsState()
     // Jump to top only when feed type, selected list, selected relay, or trending filters actually change
     // (not on recomposition after back-navigation from thread/compose)
+    var prevCategory by rememberSaveable { mutableStateOf(contentFilter.name) }
     var prevFeedType by rememberSaveable { mutableStateOf(feedType.name) }
     var prevSelectedListId by rememberSaveable { mutableStateOf(selectedList?.dTag) }
     var prevSelectedRelay by rememberSaveable { mutableStateOf(selectedRelay) }
@@ -400,7 +401,7 @@ fun FeedScreen(
     var prevTrendingTimeframe by rememberSaveable { mutableStateOf(trendingTimeframe.name) }
     var prevTrendingMode by rememberSaveable { mutableStateOf(trendingMode.name) }
 
-    LaunchedEffect(feedType, selectedList, selectedRelay, selectedRelaySet, trendingMetric, trendingTimeframe, trendingMode) {
+    LaunchedEffect(feedType, contentFilter, selectedList, selectedRelay, selectedRelaySet, trendingMetric, trendingTimeframe, trendingMode) {
         val feedTypeChanged = feedType.name != prevFeedType
         val listChanged = selectedList?.dTag != prevSelectedListId
         val relayChanged = selectedRelay != prevSelectedRelay
@@ -409,7 +410,8 @@ fun FeedScreen(
         val timeframeChanged = trendingTimeframe.name != prevTrendingTimeframe
         val modeChanged = trendingMode.name != prevTrendingMode
 
-        if (feedTypeChanged || listChanged || relayChanged || relaySetChanged || metricChanged || timeframeChanged || modeChanged) {
+        if (prevCategory != contentFilter.name || feedTypeChanged || listChanged || relayChanged || relaySetChanged || metricChanged || timeframeChanged || modeChanged) {
+            prevCategory = contentFilter.name
             prevFeedType = feedType.name
             prevSelectedListId = selectedList?.dTag
             prevSelectedRelay = selectedRelay
@@ -1780,40 +1782,45 @@ fun FeedScreen(
                                         onOpenEmojiLibrary = itemOnOpenEmojiLibrary
                                     )
                                 } else {
-                                FeedItem(
-                                    event = event,
-                                    viewModel = viewModel,
-                                    userPubkey = userPubkey,
-                                    followList = followList,
-                                    isZapAnimating = event.id in zapAnimatingIds,
-                                    isZapInProgress = event.id in zapInProgress,
-                                    isInList = event.id in listedIds,
-                                    isPinned = event.id in pinnedIds,
-                                    onReply = itemOnReply,
-                                    onProfileClick = itemOnProfileClick,
-                                    onNavigateToProfile = onProfileClick,
-                                    onNoteClick = itemOnNoteClick,
-                                    onQuotedNoteClick = onQuotedNoteClick,
-                                    onReact = itemOnReact,
-                                    onRepost = itemOnRepost,
-                                    onQuote = itemOnQuote,
-                                    onShareAsStory = {
-                                        storyShareEvent = event
-                                    },
-                                    onZap = itemOnZap,
-                                    onZapLongPress = { noteActions.onZapInstant(event) },
-                                    onAddToList = itemOnAddToList,
-                                    onPin = { viewModel.togglePin(event.id) },
-                                    onDelete = { viewModel.deleteEvent(event.id, event.kind) },
-                                    onRelayClick = { url ->
-                                        viewModel.setSelectedRelay(url)
-                                        viewModel.setFeedType(FeedType.RELAY)
-                                    },
-                                    noteActions = noteActions,
-                                    onOpenEmojiLibrary = itemOnOpenEmojiLibrary,
-                                    onPollVote = { optionIds -> viewModel.publishPollVote(event.id, optionIds) },
-                                    onZapPollVote = { optionIndex -> zapPollTarget = Pair(event, optionIndex) }
-                                )
+                                    androidx.compose.runtime.CompositionLocalProvider(
+                                        com.darkwisp.app.performance.LocalPublicVideo provides
+                                            (anonMode == null && !viewModel.eventRepo.isPrivate(event.id))
+                                    ) {
+                                        FeedItem(
+                                            event = event,
+                                            viewModel = viewModel,
+                                            userPubkey = userPubkey,
+                                            followList = followList,
+                                            isZapAnimating = event.id in zapAnimatingIds,
+                                            isZapInProgress = event.id in zapInProgress,
+                                            isInList = event.id in listedIds,
+                                            isPinned = event.id in pinnedIds,
+                                            onReply = itemOnReply,
+                                            onProfileClick = itemOnProfileClick,
+                                            onNavigateToProfile = onProfileClick,
+                                            onNoteClick = itemOnNoteClick,
+                                            onQuotedNoteClick = onQuotedNoteClick,
+                                            onReact = itemOnReact,
+                                            onRepost = itemOnRepost,
+                                            onQuote = itemOnQuote,
+                                            onShareAsStory = {
+                                                storyShareEvent = event
+                                            },
+                                            onZap = itemOnZap,
+                                            onZapLongPress = { noteActions.onZapInstant(event) },
+                                            onAddToList = itemOnAddToList,
+                                            onPin = { viewModel.togglePin(event.id) },
+                                            onDelete = { viewModel.deleteEvent(event.id, event.kind) },
+                                            onRelayClick = { url ->
+                                                viewModel.setSelectedRelay(url)
+                                                viewModel.setFeedType(FeedType.RELAY)
+                                            },
+                                            noteActions = noteActions,
+                                            onOpenEmojiLibrary = itemOnOpenEmojiLibrary,
+                                            onPollVote = { optionIds -> viewModel.publishPollVote(event.id, optionIds) },
+                                            onZapPollVote = { optionIndex -> zapPollTarget = Pair(event, optionIndex) }
+                                        )
+                                    }
                                 }
                             }
                             if (initialLoadDone && !sectionOnlyFilter) {
@@ -1840,27 +1847,38 @@ fun FeedScreen(
                             }
                         }
 
+                        val headerCount = (if (anonMode != null) 1 else 0) +
+                            (if (showStoriesStrip) 1 else 0) +
+                            (if (showLiveStreamsStrip && liveNowStreams.isNotEmpty() && onLiveStreamClick != null) 1 else 0)
+                        val switchingOwner by viewModel.accountSwitching.collectAsState()
+                        if (!sectionOnlyFilter && !switchingOwner && userPubkey != null && anonMode == null) {
+                            com.darkwisp.app.performance.ReadingPosition(
+                                listState, userPubkey, listOf(feedType.name, contentFilter.name, selectedList?.dTag,
+                                    selectedRelay, selectedRelaySet?.name, trendingMetric.name, trendingTimeframe.name,
+                                    trendingMode.name), visibleFeed, headerCount
+                            )
+                        }
                         val imagePrefs by com.darkwisp.app.images.PublicImages.settings.collectAsState()
                         val allowCellular = com.darkwisp.app.ui.component.LocalMediaSettings.current.allowCellularAutoLoad
                         val autoMedia = com.darkwisp.app.ui.component.LocalMediaSettings.current.autoLoadMedia
                         // Keys exclude headers/loaders and stay correct when the displayed feed changes.
                         LaunchedEffect(
-                            listState, viewModel, visibleFeed, feedType, contentFilter, imagePrefs, autoMedia, allowCellular,
+                            listState, viewModel, visibleFeed, feedType, contentFilter, headerCount, imagePrefs, autoMedia, allowCellular,
                             selectedList, selectedRelay, selectedRelaySet,
                             trendingMetric, trendingTimeframe, trendingMode
                         ) {
-                            val eventIds = visibleFeed.withIndex().associate { it.value.id to it.index }
                             snapshotFlow {
                                 val layout = listState.layoutInfo
                                 layout.visibleItemsInfo.mapNotNull { item ->
-                                    (item.key as? String)?.takeIf {
-                                        it in eventIds && item.offset < layout.viewportEndOffset &&
-                                            item.offset + item.size > layout.viewportStartOffset
-                                    }
+                                    val i = item.index - headerCount
+                                    if (item.offset < layout.viewportEndOffset &&
+                                        item.offset + item.size > layout.viewportStartOffset &&
+                                        visibleFeed.getOrNull(i)?.id == item.key) i else null
                                 }
-                            }.distinctUntilChanged().collectLatest { visibleIds ->
-                                viewModel.onViewportChanged(visibleIds)
-                                val last = visibleIds.lastOrNull()?.let(eventIds::get)
+                            }.distinctUntilChanged().collectLatest { indices ->
+                                if (indices.isNotEmpty()) com.darkwisp.app.performance.PerformanceStats.paint()
+                                viewModel.onViewportChanged(indices.map { visibleFeed[it].id })
+                                val last = indices.lastOrNull()
                                 if (autoMedia && last != null && last < visibleFeed.lastIndex) {
                                     val urls = visibleFeed.subList(last + 1, minOf(last + 3, visibleFeed.size))
                                         .mapNotNull { viewModel.profileRepo.get(it.pubkey)?.picture }

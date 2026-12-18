@@ -2991,10 +2991,12 @@ internal fun InlineVideoPlayerWithFullscreen(
         exoPlayer?.volume = if (isMuted) 0f else 1f
     }
 
-    DisposableEffect(url, playerWanted) {
+    val publicClip = com.darkwisp.app.performance.LocalPublicVideo.current &&
+        !com.darkwisp.app.images.LocalPrivateImages.current
+    DisposableEffect(url, playerWanted, publicClip) {
         if (!playerWanted) return@DisposableEffect onDispose {}
         val player = (PipController.reclaimPlayer(url)
-            ?: HttpClientFactory.createExoPlayer(context).apply {
+            ?: HttpClientFactory.createExoPlayer(context, inline = true, publicClip = publicClip).apply {
                 setMediaItem(MediaItem.fromUri(Uri.parse(url)))
                 prepare()
                 volume = if (globalMuted.value) 0f else 1f
@@ -3061,7 +3063,7 @@ internal fun InlineVideoPlayerWithFullscreen(
                 val visibleTop = bounds.top.coerceAtLeast(0f)
                 val visibleBottom = bounds.bottom.coerceAtMost(viewHeight)
                 val visibleHeight = (visibleBottom - visibleTop).coerceAtLeast(0f)
-                val totalHeight = bounds.height
+                val totalHeight = coordinates.size.height.toFloat()
                 val visibleFraction = if (totalHeight > 0) visibleHeight / totalHeight else 0f
                 val player = exoPlayer
                 if (visibleFraction > 0.5f) {
@@ -3081,7 +3083,7 @@ internal fun InlineVideoPlayerWithFullscreen(
                     if (playerWanted) playerWanted = false
                     userPaused = false
                 } else {
-                    if (player?.isPlaying == true) player.pause()
+                    if (player?.playWhenReady == true) player.pause()
                     activeVideoUrl.compareAndSet(url, null)
                     userPaused = false
                 }
@@ -3350,10 +3352,12 @@ private fun InlineVideoPlayer(url: String, modifier: Modifier = Modifier) {
         exoPlayer?.volume = if (isMuted) 0f else 1f
     }
 
-    DisposableEffect(url, playerWanted) {
+    val publicClip = com.darkwisp.app.performance.LocalPublicVideo.current &&
+        !com.darkwisp.app.images.LocalPrivateImages.current
+    DisposableEffect(url, playerWanted, publicClip) {
         if (!playerWanted) return@DisposableEffect onDispose {}
         val player = (PipController.reclaimPlayer(url)
-            ?: HttpClientFactory.createExoPlayer(context).apply {
+            ?: HttpClientFactory.createExoPlayer(context, inline = true, publicClip = publicClip).apply {
                 setMediaItem(MediaItem.fromUri(Uri.parse(url)))
                 prepare()
                 volume = if (globalMuted.value) 0f else 1f
@@ -3410,7 +3414,7 @@ private fun InlineVideoPlayer(url: String, modifier: Modifier = Modifier) {
                 val visibleTop = bounds.top.coerceAtLeast(0f)
                 val visibleBottom = bounds.bottom.coerceAtMost(viewHeight)
                 val visibleHeight = (visibleBottom - visibleTop).coerceAtLeast(0f)
-                val totalHeight = bounds.height
+                val totalHeight = coordinates.size.height.toFloat()
                 val visibleFraction = if (totalHeight > 0) visibleHeight / totalHeight else 0f
                 val player = exoPlayer
                 if (visibleFraction > 0.5f) {
@@ -3430,7 +3434,7 @@ private fun InlineVideoPlayer(url: String, modifier: Modifier = Modifier) {
                     if (playerWanted) playerWanted = false
                     userPaused = false
                 } else {
-                    if (player?.isPlaying == true) player.pause()
+                    if (player?.playWhenReady == true) player.pause()
                     activeVideoUrl.compareAndSet(url, null)
                     userPaused = false
                 }

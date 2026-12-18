@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="perf_title">性能和数据</string>
+    <string name="perf_save">节省资源</string>
+    <string name="perf_fast">高性能</string>
+    <string name="perf_explain">节省资源模式关闭媒体自动加载和播放。高性能模式提前预加载头像。Android 限制和图片偏好设置始终有效。</string>
+    <string name="perf_clips">公开视频缓存</string>
+    <string name="perf_clear">清空视频缓存</string>
+    <string name="perf_confirm">可能需要重新下载部分视频。您的文件和消息将保留。</string>
+    <string name="perf_local">本地诊断</string>
+    <string name="perf_legend">本次会话样本。DRAW 和 FEED 表示启动后的耗时，WS 统计文本单位，IMG 统计观测到的字节数。EOSE_MS 为累计值。重复事件数不能衡量节省的流量。</string>
+    <string name="perf_refresh">刷新</string>
+    <string name="perf_reset">重置计数器</string>
+    <string name="perf_offline">离线 · 保存的内容可能已过时</string>
+</resources>

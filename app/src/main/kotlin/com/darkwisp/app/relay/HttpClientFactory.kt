@@ -249,10 +249,22 @@ object HttpClientFactory {
         }
     }
 
-    fun createExoPlayer(context: Context): ExoPlayer {
+    fun createExoPlayer(context: Context, inline: Boolean = false, publicClip: Boolean = false): ExoPlayer {
         val client = getMediaClient()
-        val dataSourceFactory = OkHttpDataSource.Factory(client)
-        return ExoPlayer.Builder(context)
+        val calls = if (inline && publicClip && torSocks == TorSocks.Off)
+            com.darkwisp.app.performance.PublicVideo.factory(client) else client
+        val dataSourceFactory = OkHttpDataSource.Factory(calls)
+        val builder = ExoPlayer.Builder(context)
+        if (inline) {
+            val small = Runtime.getRuntime().maxMemory() <= 256L * 1024 * 1024 ||
+                com.darkwisp.app.performance.PerformanceMode.constrained()
+            builder.setLoadControl(androidx.media3.exoplayer.DefaultLoadControl.Builder()
+                .setBufferDurationsMs(4_000, if (small) 8_000 else 16_000, 1_000, 2_000)
+                .setTargetBufferBytes(if (small) 4 * 1024 * 1024 else 8 * 1024 * 1024)
+                .setPrioritizeTimeOverSizeThresholds(false)
+                .build())
+        }
+        return builder
             .setMediaSourceFactory(DefaultMediaSourceFactory(dataSourceFactory))
             .build()
     }
