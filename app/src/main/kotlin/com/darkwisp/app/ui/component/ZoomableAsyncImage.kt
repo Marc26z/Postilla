@@ -100,7 +100,7 @@ internal fun ZoomableAsyncImage(
             .onSizeChanged { boxSize = it }
     ) {
         AsyncImage(
-            model = model,
+            model = com.darkwisp.app.images.displayModel(model, full = true),
             contentDescription = contentDescription,
             contentScale = ContentScale.Fit,
             modifier = Modifier

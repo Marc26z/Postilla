@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="image_settings">Afbeeldingen en cache</string>
+    <string name="image_storage">Cache voor openbare afbeeldingen</string>
+    <string name="image_quality">Weergavekwaliteit</string>
+    <string name="image_smart">Slim</string>
+    <string name="image_save">Databesparing</string>
+    <string name="image_high">Hoge kwaliteit</string>
+    <string name="image_hint">Databesparing stopt automatisch laden van media in de tijdlijn en vooraf laden. Lokaal schalen kan toch een volledige eerste download vereisen.</string>
+    <string name="image_limit">Schijflimiet</string>
+    <string name="image_restart">Geldt na herstart van het proces. Weinig vrije ruimte kan de limiet verlagen.</string>
+    <string name="image_wifi">Alleen vooraf laden via wifi</string>
+    <string name="image_clear">Cache voor openbare afbeeldingen wissen</string>
+    <string name="image_confirm">Alleen tijdelijke kopieën worden gewist. Originelen, berichten en accounts blijven behouden.</string>
+    <string name="image_read_error">Afbeeldingsgegevens lezen mislukt</string>
+    <string name="image_diagnostics">Lokale diagnose</string>
+    <string name="image_legend">Sinds de start. Avatar toont cachetreffers per geslaagde lading. ⇉ telt wachtende verzoeken. Ø toont de gemiddelde laadtijd. Open opnieuw om te verversen.</string>
+</resources>

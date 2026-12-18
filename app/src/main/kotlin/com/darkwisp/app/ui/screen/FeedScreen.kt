@@ -1840,13 +1840,16 @@ fun FeedScreen(
                             }
                         }
 
+                        val imagePrefs by com.darkwisp.app.images.PublicImages.settings.collectAsState()
+                        val allowCellular = com.darkwisp.app.ui.component.LocalMediaSettings.current.allowCellularAutoLoad
+                        val autoMedia = com.darkwisp.app.ui.component.LocalMediaSettings.current.autoLoadMedia
                         // Keys exclude headers/loaders and stay correct when the displayed feed changes.
                         LaunchedEffect(
-                            listState, viewModel, visibleFeed, feedType, contentFilter,
+                            listState, viewModel, visibleFeed, feedType, contentFilter, imagePrefs, autoMedia, allowCellular,
                             selectedList, selectedRelay, selectedRelaySet,
                             trendingMetric, trendingTimeframe, trendingMode
                         ) {
-                            val eventIds = visibleFeed.mapTo(HashSet()) { it.id }
+                            val eventIds = visibleFeed.withIndex().associate { it.value.id to it.index }
                             snapshotFlow {
                                 val layout = listState.layoutInfo
                                 layout.visibleItemsInfo.mapNotNull { item ->
@@ -1857,6 +1860,14 @@ fun FeedScreen(
                                 }
                             }.distinctUntilChanged().collectLatest { visibleIds ->
                                 viewModel.onViewportChanged(visibleIds)
+                                val last = visibleIds.lastOrNull()?.let(eventIds::get)
+                                if (autoMedia && last != null && last < visibleFeed.lastIndex) {
+                                    val urls = visibleFeed.subList(last + 1, minOf(last + 3, visibleFeed.size))
+                                        .mapNotNull { viewModel.profileRepo.get(it.pubkey)?.picture }
+                                    if (urls.isNotEmpty()) com.darkwisp.app.images.PublicImages.prefetch(
+                                        drawerPrefsContext, urls, allowCellular
+                                    )
+                                }
                             }
                         }
                         DisposableEffect(listState, viewModel) {
@@ -2337,7 +2348,7 @@ private fun MarketplaceFeedItem(
             }
             if (image != null) {
                 AsyncImage(
-                    model = image,
+                    model = com.darkwisp.app.images.displayModel(image, 720),
                     contentDescription = title,
                     modifier = Modifier.fillMaxWidth().heightIn(max = 240.dp).clip(RoundedCornerShape(12.dp)),
                     contentScale = ContentScale.Crop
@@ -2425,7 +2436,7 @@ private fun FeedArticleItem(
         Column {
             if (image != null) {
                 coil3.compose.AsyncImage(
-                    model = image,
+                    model = com.darkwisp.app.images.displayModel(image, 720),
                     contentDescription = title,
                     contentScale = androidx.compose.ui.layout.ContentScale.Crop,
                     modifier = Modifier

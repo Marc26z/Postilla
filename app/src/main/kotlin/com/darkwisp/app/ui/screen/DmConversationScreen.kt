@@ -433,6 +433,7 @@ fun DmConversationScreen(
                             translationRepo?.getState(translationKey) ?: TranslationState()
                         }
                         DmBubble(
+                            activeAccount = userPubkey,
                             message = msg,
                             isSent = msg.senderPubkey == userPubkey,
                             isSelected = selectedMessageId == msg.id,

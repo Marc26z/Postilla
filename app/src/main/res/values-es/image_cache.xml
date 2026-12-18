@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="image_settings">Imágenes y caché</string>
+    <string name="image_storage">Caché de imágenes públicas</string>
+    <string name="image_quality">Calidad de visualización</string>
+    <string name="image_smart">Inteligente</string>
+    <string name="image_save">Ahorro de datos</string>
+    <string name="image_high">Alta calidad</string>
+    <string name="image_hint">El ahorro desactiva la carga automática de medios en el inicio y la precarga. El ajuste local puede requerir una primera descarga completa.</string>
+    <string name="image_limit">Límite en disco</string>
+    <string name="image_restart">Se aplica al reiniciar el proceso. Puede reducirse si queda poco espacio.</string>
+    <string name="image_wifi">Precargar solo con Wi-Fi</string>
+    <string name="image_clear">Vaciar caché de imágenes públicas</string>
+    <string name="image_confirm">Solo se borrarán copias temporales. Se conservan originales, mensajes y cuentas.</string>
+    <string name="image_read_error">No se pudieron leer los datos de imagen</string>
+    <string name="image_diagnostics">Diagnóstico local</string>
+    <string name="image_legend">Desde el inicio. Avatar muestra aciertos de caché sobre cargas correctas. ⇉ cuenta solicitudes en espera. Ø indica el tiempo medio. Vuelve a abrir para actualizar.</string>
+</resources>

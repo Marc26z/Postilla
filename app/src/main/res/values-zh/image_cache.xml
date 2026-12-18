@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="image_settings">图片与缓存</string>
+    <string name="image_storage">公开图片缓存</string>
+    <string name="image_quality">显示质量</string>
+    <string name="image_smart">智能</string>
+    <string name="image_save">节省流量</string>
+    <string name="image_high">高画质</string>
+    <string name="image_hint">节省流量时会停用动态媒体自动加载和预加载。本地缩放仍可能需要首次完整下载。</string>
+    <string name="image_limit">磁盘上限</string>
+    <string name="image_restart">进程重启后生效。可用空间不足时上限会降低。</string>
+    <string name="image_wifi">仅通过 Wi-Fi 预加载</string>
+    <string name="image_clear">清空公开图片缓存</string>
+    <string name="image_confirm">仅删除临时副本。原件、消息和账号均保留。</string>
+    <string name="image_read_error">无法读取图片数据</string>
+    <string name="image_diagnostics">本地诊断</string>
+    <string name="image_legend">启动以来的统计。Avatar 表示缓存命中数和成功加载总数，⇉ 表示等待请求数，Ø 表示平均耗时。重新打开即可刷新。</string>
+</resources>

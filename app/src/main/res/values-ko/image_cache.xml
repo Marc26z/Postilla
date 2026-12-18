@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="image_settings">이미지 및 캐시</string>
+    <string name="image_storage">공개 이미지 캐시</string>
+    <string name="image_quality">표시 품질</string>
+    <string name="image_smart">스마트</string>
+    <string name="image_save">데이터 절약</string>
+    <string name="image_high">고화질</string>
+    <string name="image_hint">절약 모드에서는 피드 미디어 자동 로드와 미리 읽기를 중지합니다. 기기에서 크기를 줄여도 처음에는 전체 다운로드가 필요할 수 있습니다.</string>
+    <string name="image_limit">디스크 한도</string>
+    <string name="image_restart">프로세스 재시작 후 적용됩니다. 공간이 부족하면 한도가 낮아집니다.</string>
+    <string name="image_wifi">Wi-Fi에서만 미리 읽기</string>
+    <string name="image_clear">공개 이미지 캐시 비우기</string>
+    <string name="image_confirm">임시 사본만 삭제합니다. 원본, 메시지, 계정은 유지됩니다.</string>
+    <string name="image_read_error">이미지 데이터를 읽을 수 없음</string>
+    <string name="image_diagnostics">기기 진단</string>
+    <string name="image_legend">시작 후 누적값입니다. Avatar는 캐시 적중 수와 성공 수, ⇉는 대기 요청 수, Ø는 평균 시간입니다. 다시 열면 갱신됩니다.</string>
+</resources>

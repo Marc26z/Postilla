@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="image_settings">Immagini e cache</string>
+    <string name="image_storage">Cache delle immagini pubbliche</string>
+    <string name="image_quality">Qualità di visualizzazione</string>
+    <string name="image_smart">Intelligente</string>
+    <string name="image_save">Risparmio dati</string>
+    <string name="image_high">Alta qualità</string>
+    <string name="image_hint">Risparmio dati disattiva il caricamento automatico dei media nel feed e il precaricamento. Il primo download può restare completo anche se ridimensioni le immagini sul telefono.</string>
+    <string name="image_limit">Limite su disco</string>
+    <string name="image_restart">Si applica al riavvio del processo. Con poco spazio libero il limite può diminuire.</string>
+    <string name="image_wifi">Precaricamento solo su Wi-Fi</string>
+    <string name="image_clear">Svuota cache immagini pubbliche</string>
+    <string name="image_confirm">Verranno eliminate solo le copie temporanee. Originali, messaggi e account restano intatti.</string>
+    <string name="image_read_error">Impossibile leggere i dati delle immagini</string>
+    <string name="image_diagnostics">Diagnostica locale</string>
+    <string name="image_legend">Dall’avvio. Avatar indica i riusi sul totale dei caricamenti riusciti. ⇉ conta le richieste in attesa. Ø indica il tempo medio. Riapri per aggiornare.</string>
+</resources>

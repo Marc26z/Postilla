@@ -4,6 +4,8 @@ import android.app.Application
 import android.util.Log
 import androidx.profileinstaller.ProfileVerifier
 import coil3.ImageLoader
+import com.darkwisp.app.images.PublicImages
+import com.darkwisp.app.images.ImageTraffic
 import coil3.SingletonImageLoader
 import coil3.gif.AnimatedImageDecoder
 import coil3.memory.MemoryCache
@@ -49,6 +51,7 @@ class WispApp : Application(), SingletonImageLoader.Factory {
         // keep it off the main thread so it doesn't gate first frame. Rates populate
         // asynchronously regardless, and consumers already handle the empty initial map.
         MainScope().launch(Dispatchers.IO) {
+            PublicImages.load(this@WispApp)
             ExchangeRateRepository.init(applicationContext)
         }
         PostillaUpdateScheduler.schedule(this)
@@ -79,9 +82,30 @@ class WispApp : Application(), SingletonImageLoader.Factory {
         executor.shutdown()
     }
 
+    @OptIn(coil3.annotation.ExperimentalCoilApi::class, kotlinx.coroutines.ExperimentalCoroutinesApi::class)
     override fun newImageLoader(context: android.content.Context): ImageLoader {
+        val small = Runtime.getRuntime().maxMemory() <= 256L * 1024 * 1024
         return ImageLoader.Builder(context)
+            .diskCache { PublicImages.disk(context) }
+            .decoderCoroutineContext(Dispatchers.Default.limitedParallelism(if (small) 2 else 3))
+            .apply {
+                if (ImageTraffic.preview) eventListenerFactory {
+                    object : coil3.EventListener() {
+                        private var decoding = false
+                        override fun decodeStart(request: coil3.request.ImageRequest, decoder: coil3.decode.Decoder, options: coil3.request.Options) {
+                            decoding = true
+                        }
+                        override fun decodeEnd(request: coil3.request.ImageRequest, decoder: coil3.decode.Decoder, options: coil3.request.Options, result: coil3.decode.DecodeResult?) {
+                            decoding = false
+                        }
+                        override fun onError(request: coil3.request.ImageRequest, result: coil3.request.ErrorResult) {
+                            if (decoding && request.diskCachePolicy.readEnabled) ImageTraffic.decodeErrors.incrementAndGet()
+                        }
+                    }
+                }
+            }
             .components {
+                add(PublicImages)
                 add(AnimatedImageDecoder.Factory())
                 add(VideoFrameDecoder.Factory())
                 // Coil caches the callFactory lambda's result forever; the delegating
@@ -89,7 +113,7 @@ class WispApp : Application(), SingletonImageLoader.Factory {
                 // toggle applies to image loading without an app restart.
                 add(OkHttpNetworkFetcherFactory(callFactory = {
                     Call.Factory { request -> HttpClientFactory.getImageClient().newCall(request) }
-                }))
+                }, cacheStrategy = { PublicImages }))
             }
             .memoryCache {
                 MemoryCache.Builder()

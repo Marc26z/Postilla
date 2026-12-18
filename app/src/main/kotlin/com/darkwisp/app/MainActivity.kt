@@ -178,10 +178,12 @@ class MainActivity : FragmentActivity() {
             }
 
             val pipActive by PipController.pipState.collectAsState()
+            val imageSettings by com.darkwisp.app.images.PublicImages.settings.collectAsState()
+            val saveData = imageSettings.quality == com.darkwisp.app.images.Quality.SAVE
             val effectiveMediaSettings = mediaSettings.copy(
-                autoLoadMedia = mediaSettings.autoLoadMedia &&
+                autoLoadMedia = !saveData && mediaSettings.autoLoadMedia &&
                     (wifiAvailable || (cellularAvailable && mediaSettings.allowCellularAutoLoad)),
-                videoAutoPlay = mediaSettings.videoAutoPlay && wifiAvailable && pipActive == null
+                videoAutoPlay = !saveData && mediaSettings.videoAutoPlay && wifiAvailable && pipActive == null
             )
 
             PostillaTheme(isDarkTheme = isDarkTheme, isLargeText = isLargeText) {

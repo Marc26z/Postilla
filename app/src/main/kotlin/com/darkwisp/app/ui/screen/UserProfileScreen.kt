@@ -1188,7 +1188,7 @@ fun UserProfileScreen(
                                     ) {
                                         if (firstMedia.first != null) {
                                             coil3.compose.AsyncImage(
-                                                model = firstMedia.first,
+                                                model = com.darkwisp.app.images.displayModel(firstMedia.first, 720),
                                                 contentDescription = null,
                                                 contentScale = androidx.compose.ui.layout.ContentScale.Crop,
                                                 modifier = Modifier.fillMaxSize()
@@ -1505,7 +1505,7 @@ private fun ProfileHeader(
         ) {
             profile?.banner?.let { bannerUrl ->
                 AsyncImage(
-                    model = bannerUrl,
+                    model = com.darkwisp.app.images.displayModel(bannerUrl, 1080),
                     contentDescription = stringResource(R.string.cd_banner),
                     contentScale = ContentScale.Crop,
                     modifier = Modifier
@@ -2355,7 +2355,7 @@ private fun MediaGridRow(
                     }
             ) {
                 AsyncImage(
-                    model = item.url,
+                    model = com.darkwisp.app.images.displayModel(item.url, 720),
                     contentDescription = null,
                     contentScale = ContentScale.Crop,
                     modifier = Modifier.fillMaxSize()
@@ -2451,7 +2451,7 @@ private fun ProfileArticleCard(
         Column {
             if (image != null) {
                 coil3.compose.AsyncImage(
-                    model = image,
+                    model = com.darkwisp.app.images.displayModel(image, 720),
                     contentDescription = title,
                     contentScale = androidx.compose.ui.layout.ContentScale.Crop,
                     modifier = Modifier

@@ -67,7 +67,6 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
-import java.io.File
 import kotlin.coroutines.CoroutineContext
 
 private const val MARKETPLACE_WATCHLIST_DTAG = "dark-wisp-marketplace-watchlist"
@@ -863,19 +862,6 @@ class StartupCoordinator(
         val profile = profileRepo.get(myPubkey)
         if (profile != null) {
             keyRepo.updateAccountMetadata(myPubkey, profile.displayString, profile.picture)
-        }
-
-        // Cache the user's avatar locally for instant loading screen display.
-        if (profile?.picture != null) {
-            val localFile = profileRepo.getLocalAvatar(myPubkey)
-            val urlFile = File(profileRepo.avatarDir, "${myPubkey}.url")
-            val cachedUrl = if (urlFile.exists()) urlFile.readText() else null
-            if (localFile == null || cachedUrl != profile.picture) {
-                scope.launch {
-                    profileRepo.cacheAvatar(myPubkey, profile.picture)
-                    urlFile.writeText(profile.picture)
-                }
-            }
         }
 
         // Apply default DM relays if the user has none set (e.g. new account or never configured).

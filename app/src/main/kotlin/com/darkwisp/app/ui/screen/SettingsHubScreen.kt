@@ -17,6 +17,7 @@ import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.outlined.Block
 import androidx.compose.material.icons.outlined.BugReport
 import androidx.compose.material.icons.outlined.Cloud
+import androidx.compose.material.icons.outlined.Image
 import androidx.compose.material.icons.outlined.EmojiEmotions
 import androidx.compose.material.icons.outlined.Notifications
 import androidx.compose.material.icons.outlined.Hub
@@ -76,6 +77,13 @@ fun SettingsHubScreen(
     onRelayHealth: () -> Unit,
     onConsole: () -> Unit
 ) {
+    val images = androidx.compose.runtime.saveable.rememberSaveable {
+        androidx.compose.runtime.mutableStateOf(false)
+    }
+    if (images.value) {
+        com.darkwisp.app.images.ImageSettingsScreen { images.value = false }
+        return
+    }
     val uriHandler = LocalUriHandler.current
     val context = LocalContext.current
     Scaffold(
@@ -96,6 +104,7 @@ fun SettingsHubScreen(
         Column(Modifier.fillMaxSize().padding(padding).verticalScroll(rememberScrollState()).padding(bottom = 88.dp)) {
             val entries = listOf(
                 Triple(R.string.drawer_interface, Icons.Outlined.Tune, onInterface),
+                Triple(R.string.image_settings, Icons.Outlined.Image, { images.value = true }),
                 Triple(R.string.drawer_translations, Icons.Outlined.Translate, onTranslations),
                 Triple(R.string.nav_notifications, Icons.Outlined.Notifications, onNotifications),
                 Triple(R.string.drawer_relays, Icons.Outlined.WifiTethering, onRelays),

@@ -112,7 +112,8 @@ private fun HighlightedProfilePicture(
     ) {
         val fallbackPainter = painterResource(R.drawable.ic_profile_placeholder)
         AsyncImage(
-            model = url,
+            model = com.darkwisp.app.images.avatarModel(url, size),
+            placeholder = fallbackPainter,
             contentDescription = "Profile picture",
             contentScale = ContentScale.Crop,
             fallback = fallbackPainter,
@@ -157,7 +158,8 @@ private fun BaseProfilePicture(
     Box(modifier = modifier) {
         val fallbackPainter = painterResource(R.drawable.ic_profile_placeholder)
         AsyncImage(
-            model = url,
+            model = com.darkwisp.app.images.avatarModel(url, size),
+            placeholder = fallbackPainter,
             contentDescription = "Profile picture",
             contentScale = ContentScale.Crop,
             fallback = fallbackPainter,

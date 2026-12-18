@@ -164,7 +164,8 @@ object HttpClientFactory {
         return synchronized(this) {
             imageClient ?: createHttpClient(
                 connectTimeoutSeconds = 10,
-                readTimeoutSeconds = 30
+                readTimeoutSeconds = 30,
+                protectImages = true
             ).also { imageClient = it }
         }
     }
@@ -242,7 +243,8 @@ object HttpClientFactory {
             dmMediaClient ?: createHttpClient(
                 connectTimeoutSeconds = 15,
                 readTimeoutSeconds = 60,
-                writeTimeoutSeconds = 15
+                writeTimeoutSeconds = 15,
+                privateMedia = true
             ).also { dmMediaClient = it }
         }
     }
@@ -286,7 +288,9 @@ object HttpClientFactory {
         connectTimeoutSeconds: Long = 10,
         readTimeoutSeconds: Long = 10,
         writeTimeoutSeconds: Long = 0,
-        followRedirects: Boolean = true
+        followRedirects: Boolean = true,
+        protectImages: Boolean = false,
+        privateMedia: Boolean = false
     ): OkHttpClient {
         val builder = OkHttpClient.Builder()
             .connectTimeout(connectTimeoutSeconds, TimeUnit.SECONDS)
@@ -299,6 +303,9 @@ object HttpClientFactory {
             }
             .applyProxy()
 
+        if (protectImages || privateMedia) {
+            com.darkwisp.app.images.ImageTraffic.protect(builder, privateMedia)
+        }
         if (writeTimeoutSeconds > 0) {
             builder.writeTimeout(writeTimeoutSeconds, TimeUnit.SECONDS)
         }

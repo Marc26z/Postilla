@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="image_settings">Bilder und Cache</string>
+    <string name="image_storage">Cache für öffentliche Bilder</string>
+    <string name="image_quality">Anzeigequalität</string>
+    <string name="image_smart">Intelligent</string>
+    <string name="image_save">Daten sparen</string>
+    <string name="image_high">Hohe Qualität</string>
+    <string name="image_hint">Der Sparmodus stoppt automatische Medien im Feed und das Vorladen. Lokale Skalierung kann beim ersten Laden die ganze Datei erfordern.</string>
+    <string name="image_limit">Speicherlimit</string>
+    <string name="image_restart">Gilt nach dem Prozessneustart. Bei wenig Platz kann das Limit sinken.</string>
+    <string name="image_wifi">Nur im WLAN vorladen</string>
+    <string name="image_clear">Cache öffentlicher Bilder leeren</string>
+    <string name="image_confirm">Nur temporäre Kopien werden entfernt. Originale, Nachrichten und Konten bleiben erhalten.</string>
+    <string name="image_read_error">Bilddaten konnten nicht gelesen werden</string>
+    <string name="image_diagnostics">Lokale Diagnose</string>
+    <string name="image_legend">Seit dem Start. Avatar zeigt Cachetreffer je erfolgreichem Abruf. ⇉ zählt wartende Anfragen. Ø zeigt die mittlere Ladezeit. Zum Aktualisieren erneut öffnen.</string>
+</resources>

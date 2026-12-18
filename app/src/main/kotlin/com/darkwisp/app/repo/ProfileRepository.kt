@@ -8,8 +8,6 @@ import com.darkwisp.app.nostr.ProfileData
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
 import java.io.File
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.withContext
 
 class ProfileRepository internal constructor(prefs: SharedPreferences, val avatarDir: File) : AutoCloseable {
     private companion object {
@@ -36,7 +34,7 @@ class ProfileRepository internal constructor(prefs: SharedPreferences, val avata
 
     constructor(context: Context) : this(
         migratedPrefs(context),
-        File(context.filesDir, "avatars").also { it.mkdirs() }
+        File(context.filesDir, "avatars")
     )
 
     private val json = Json { ignoreUnknownKeys = true }
@@ -50,7 +48,14 @@ class ProfileRepository internal constructor(prefs: SharedPreferences, val avata
     fun updateFromEvent(event: NostrEvent): ProfileData? {
         if (event.kind != 0) return null
         val profile = ProfileData.fromEvent(event) ?: return null
-        return if (cache.update(event.pubkey, profile, event.created_at)) profile else null
+        val previous = cache.get(event.pubkey)
+        if (!cache.update(event.pubkey, profile, event.created_at)) return null
+        val picture = profile.picture
+        if (picture != null && previous != null && com.darkwisp.app.images.sameAvatarUpdated(
+                previous.picture, previous.updatedAt, picture, profile.updatedAt)) {
+            com.darkwisp.app.images.PublicImages.changedAvatar(picture)
+        }
+        return profile
     }
 
     fun get(pubkey: String): ProfileData? = cache.get(pubkey)
@@ -69,36 +74,4 @@ class ProfileRepository internal constructor(prefs: SharedPreferences, val avata
     override fun close() = cache.close()
 
     suspend fun shutdown() = cache.shutdown()
-
-    /**
-     * Returns a local File for the user's cached avatar, or null if not cached.
-     */
-    fun getLocalAvatar(pubkey: String): File? {
-        val file = File(avatarDir, pubkey)
-        return if (file.exists() && file.length() > 0) file else null
-    }
-
-    /**
-     * Downloads the avatar from [url] and saves it to local storage.
-     * Call from a coroutine — runs on IO dispatcher.
-     */
-    suspend fun cacheAvatar(pubkey: String, url: String) {
-        withContext(Dispatchers.IO) {
-            try {
-                val file = File(avatarDir, pubkey)
-                val connection = java.net.URL(url).openConnection()
-                connection.connectTimeout = 5_000
-                connection.readTimeout = 5_000
-                connection.getInputStream().use { input ->
-                    file.outputStream().use { output ->
-                        input.copyTo(output)
-                    }
-                }
-                Log.d("ProfileRepository", "Cached avatar for ${pubkey.take(8)} (${file.length()} bytes)")
-            } catch (e: Exception) {
-                Log.e("ProfileRepository", "Failed to cache avatar for ${pubkey.take(8)}", e)
-            }
-        }
-    }
-
 }

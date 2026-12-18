@@ -345,7 +345,7 @@ fun StoryViewerDialog(
                             )
                         } else if (com.darkwisp.app.nostr.Stories.isUsableStoryMediaUrl(story.media.url)) {
                             AsyncImage(
-                                model = story.media.url,
+                                model = com.darkwisp.app.images.displayModel(story.media.url, 1440),
                                 contentDescription = story.title ?: story.media.alt ?: stringResource(R.string.story_media_description),
                                 contentScale = ContentScale.Fit,
                                 onSuccess = { state ->

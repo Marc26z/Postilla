@@ -912,7 +912,7 @@ fun RichContent(
                                         )
                                     ) {
                                         AsyncImage(
-                                            model = seg.url,
+                                            model = com.darkwisp.app.images.displayModel(seg.url),
                                             contentDescription = seg.shortcode,
                                             modifier = Modifier.fillMaxSize()
                                         )
@@ -1088,7 +1088,11 @@ fun RichContent(
                         }
                     }
                     is ContentSegment.LinkSegment -> {
-                        LinkPreview(url = segment.url)
+                        if (com.darkwisp.app.images.LocalPrivateImages.current) {
+                            Text(segment.url, color = linkColor, modifier = Modifier.clickable {
+                                uriHandler.openUri(segment.url)
+                            })
+                        } else LinkPreview(url = segment.url)
                     }
                     is ContentSegment.NostrNoteSegment -> {
                         if (eventRepo != null) {
@@ -1333,7 +1337,7 @@ fun QuotedNote(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 AsyncImage(
-                    model = storyPreview.media.previewUrl ?: storyPreview.media.url,
+                    model = com.darkwisp.app.images.displayModel(storyPreview.media.previewUrl ?: storyPreview.media.url),
                     contentDescription = stringResource(R.string.story_shared_preview),
                     contentScale = ContentScale.Crop,
                     modifier = Modifier
@@ -2466,7 +2470,7 @@ private fun EmojiPackCard(
                             Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                                 for (emoji in row) {
                                     AsyncImage(
-                                        model = emoji.url,
+                                        model = com.darkwisp.app.images.displayModel(emoji.url),
                                         contentDescription = emoji.shortcode,
                                         modifier = Modifier.size(28.dp)
                                     )
@@ -2898,7 +2902,7 @@ internal fun InlineVideoPlayerWithFullscreen(
                     val blurPainter = rememberMediaPlaceholderPainter(meta.thumbhash, meta.blurhash, meta.dimension)
                     val poster = meta.image?.takeIf(String::isNotBlank)
                     if (mediaSettings.autoLoadMedia && poster != null) AsyncImage(
-                        model = poster, contentDescription = "Video preview",
+                        model = com.darkwisp.app.images.displayModel(poster, 480), contentDescription = "Video preview",
                         contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize()
                     ) else if (blurPainter != null) Image(
                         painter = blurPainter, contentDescription = null,
@@ -3101,7 +3105,7 @@ internal fun InlineVideoPlayerWithFullscreen(
                 if (meta.image != null) {
                     // Uploader-provided preview frame (NIP-92 imeta "image")
                     AsyncImage(
-                        model = meta.image,
+                        model = com.darkwisp.app.images.displayModel(meta.image, 480),
                         contentDescription = null,
                         contentScale = ContentScale.Crop,
                         placeholder = blurPainter,
@@ -3711,7 +3715,7 @@ private fun LinkPreview(url: String) {
             Column {
                 data.image?.let { imageUrl ->
                     AsyncImage(
-                        model = imageUrl,
+                        model = com.darkwisp.app.images.displayModel(imageUrl),
                         contentDescription = null,
                         contentScale = ContentScale.Crop,
                         modifier = Modifier
@@ -3821,7 +3825,7 @@ private fun LoadingAsyncImage(
 
     Box(modifier = modifier) {
         AsyncImage(
-            model = model,
+            model = com.darkwisp.app.images.displayModel(model),
             contentDescription = contentDescription,
             contentScale = contentScale,
             placeholder = blurPainter,

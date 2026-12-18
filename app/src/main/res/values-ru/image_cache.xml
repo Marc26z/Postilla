@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="image_settings">Изображения и кеш</string>
+    <string name="image_storage">Кеш общедоступных изображений</string>
+    <string name="image_quality">Качество отображения</string>
+    <string name="image_smart">Умное</string>
+    <string name="image_save">Экономия трафика</string>
+    <string name="image_high">Высокое качество</string>
+    <string name="image_hint">Экономия отключает автозагрузку медиа в ленте и предзагрузку. Для изменения размера на устройстве может потребоваться полная первая загрузка.</string>
+    <string name="image_limit">Лимит на диске</string>
+    <string name="image_restart">Применяется после перезапуска процесса. При нехватке места лимит может уменьшиться.</string>
+    <string name="image_wifi">Предзагрузка только по Wi-Fi</string>
+    <string name="image_clear">Очистить кеш общедоступных изображений</string>
+    <string name="image_confirm">Удалятся только временные копии. Оригиналы, сообщения и аккаунты сохранятся.</string>
+    <string name="image_read_error">Не удалось прочитать данные изображения</string>
+    <string name="image_diagnostics">Локальная диагностика</string>
+    <string name="image_legend">С момента запуска. Avatar показывает попадания в кеш из числа успешных загрузок. ⇉ — ожидающие запросы. Ø — среднее время. Откройте снова для обновления.</string>
+</resources>

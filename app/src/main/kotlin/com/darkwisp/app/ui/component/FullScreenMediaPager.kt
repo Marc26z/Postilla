@@ -348,7 +348,7 @@ private fun VideoPagerPage(
     ) {
         if (posterModel != null) {
             coil3.compose.AsyncImage(
-                model = posterModel,
+                model = com.darkwisp.app.images.displayModel(posterModel, 480),
                 contentDescription = null,
                 contentScale = ContentScale.Fit,
                 modifier = Modifier

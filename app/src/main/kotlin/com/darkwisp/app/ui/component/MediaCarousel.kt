@@ -154,7 +154,7 @@ private fun CarouselTileContent(
             when (item) {
                 is CarouselItem.Image, is CarouselItem.Unknown -> {
                     AsyncImage(
-                        model = meta.url,
+                        model = com.darkwisp.app.images.displayModel(meta.url),
                         contentDescription = meta.alt,
                         contentScale = ContentScale.Crop,
                         placeholder = placeholder,
@@ -166,7 +166,7 @@ private fun CarouselTileContent(
                     val poster = meta.image?.takeIf(String::isNotBlank)
                     if (poster != null) {
                         AsyncImage(
-                            model = poster,
+                            model = com.darkwisp.app.images.displayModel(poster, 480),
                             contentDescription = meta.alt,
                             contentScale = ContentScale.Crop,
                             placeholder = placeholder,

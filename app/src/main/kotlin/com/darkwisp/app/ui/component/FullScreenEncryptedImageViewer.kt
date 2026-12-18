@@ -40,21 +40,28 @@ import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import com.darkwisp.app.R
 import com.darkwisp.app.util.MediaDownloader
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
-import java.io.ByteArrayOutputStream
+import com.darkwisp.app.images.PrivateImages
+import com.darkwisp.app.nostr.EncryptedMedia
 
 @Composable
 fun FullScreenEncryptedImageViewer(
     bitmap: Bitmap,
-    imageUrl: String?,
+    metadata: EncryptedMedia.EncryptedFileMetadata,
     onDismiss: () -> Unit
 ) {
     Dialog(
         onDismissRequest = onDismiss,
         properties = DialogProperties(usePlatformDefaultWidth = false)
     ) {
+        var detail by remember(metadata) { mutableStateOf(bitmap) }
+        androidx.compose.runtime.LaunchedEffect(metadata) {
+            if (maxOf(bitmap.width, bitmap.height) >= 512) {
+                try { detail = PrivateImages.preview(metadata, 2560) }
+                catch (cancelled: kotlinx.coroutines.CancellationException) { throw cancelled }
+                catch (_: Exception) { /* Keep the already decrypted preview when offline. */ }
+            }
+        }
         var scale by remember { mutableFloatStateOf(1f) }
         var offset by remember { mutableStateOf(Offset.Zero) }
 
@@ -78,7 +85,7 @@ fun FullScreenEncryptedImageViewer(
             contentAlignment = Alignment.Center
         ) {
             Image(
-                bitmap = bitmap.asImageBitmap(),
+                bitmap = detail.asImageBitmap(),
                 contentDescription = "Full screen encrypted image",
                 contentScale = ContentScale.Fit,
                 modifier = Modifier
@@ -106,15 +113,14 @@ fun FullScreenEncryptedImageViewer(
                     onClick = {
                         scope.launch {
                             try {
-                                val bytes = withContext(Dispatchers.IO) {
-                                    ByteArrayOutputStream().use { stream ->
-                                        bitmap.compress(Bitmap.CompressFormat.PNG, 100, stream)
-                                        stream.toByteArray()
-                                    }
+                                PrivateImages.read(metadata) { bytes, format ->
+                                    MediaDownloader.saveImageBytes(context, bytes, format)
                                 }
-                                MediaDownloader.saveImageBytes(context, bytes, "png")
-                            } catch (e: Exception) {
-                                // Error already handled in saveImageBytes
+                            } catch (cancelled: kotlinx.coroutines.CancellationException) {
+                                throw cancelled
+                            } catch (_: Exception) {
+                                android.widget.Toast.makeText(context, com.darkwisp.app.R.string.image_read_error,
+                                    android.widget.Toast.LENGTH_SHORT).show()
                             }
                         }
                     },

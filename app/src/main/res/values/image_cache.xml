@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="image_settings">Images and cache</string>
+    <string name="image_storage">Public image cache</string>
+    <string name="image_quality">Display quality</string>
+    <string name="image_smart">Smart</string>
+    <string name="image_save">Data saver</string>
+    <string name="image_high">High quality</string>
+    <string name="image_hint">Data saver disables automatic feed media and prefetch. Resizing on this device may still require the full first download.</string>
+    <string name="image_limit">Disk limit</string>
+    <string name="image_restart">Applies after process restart. Low free space can reduce the limit.</string>
+    <string name="image_wifi">Prefetch only on Wi-Fi</string>
+    <string name="image_clear">Clear public image cache</string>
+    <string name="image_confirm">Only temporary copies will be removed. Originals, messages and accounts stay intact.</string>
+    <string name="image_read_error">Unable to read image data</string>
+    <string name="image_diagnostics">Local diagnostics</string>
+    <string name="image_legend">Since launch. Avatar shows cache hits over successful requests. ⇉ counts waiting requests. Ø is mean load time. Reopen to refresh.</string>
+</resources>

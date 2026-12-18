@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="image_settings">画像とキャッシュ</string>
+    <string name="image_storage">公開画像のキャッシュ</string>
+    <string name="image_quality">表示品質</string>
+    <string name="image_smart">スマート</string>
+    <string name="image_save">データ節約</string>
+    <string name="image_high">高画質</string>
+    <string name="image_hint">節約時はフィードのメディア自動読み込みと先読みを停止します。端末で縮小しても初回は全体のダウンロードが必要な場合があります。</string>
+    <string name="image_limit">ディスク上限</string>
+    <string name="image_restart">プロセス再起動後に適用されます。空き容量が少ない場合は上限が下がります。</string>
+    <string name="image_wifi">Wi-Fi 接続時のみ先読み</string>
+    <string name="image_clear">公開画像のキャッシュを消去</string>
+    <string name="image_confirm">一時コピーのみ削除します。原本、メッセージ、アカウントは残ります。</string>
+    <string name="image_read_error">画像データを読み込めません</string>
+    <string name="image_diagnostics">端末内の診断</string>
+    <string name="image_legend">起動後の累計です。Avatar はキャッシュ利用数と成功数、⇉ は待機要求数、Ø は平均時間です。再度開くと更新します。</string>
+</resources>

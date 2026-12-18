@@ -69,12 +69,8 @@ fun LoadingScreen(
     val pubkey = remember(generation, switching) { if (switching) null else viewModel.getUserPubkey() }
     val cachedProfile = remember(pubkey) { pubkey?.let { viewModel.profileRepo.get(it) } }
 
-    // Use locally cached avatar file if available (instant, no network/decode overhead),
-    // otherwise fall back to the remote URL
-    val localAvatar = remember(pubkey) { pubkey?.let { viewModel.profileRepo.getLocalAvatar(it) } }
-
     // Sticky profile state — once we learn the profile pic/name, keep showing it
-    var stickyPicture by remember(pubkey) { mutableStateOf(localAvatar ?: cachedProfile?.picture) }
+    var stickyPicture by remember(pubkey) { mutableStateOf(cachedProfile?.picture) }
     var stickyName by remember(pubkey) { mutableStateOf(cachedProfile?.displayString) }
 
     // Update sticky state whenever FoundProfile is emitted
@@ -172,7 +168,7 @@ fun LoadingScreen(
                 ) { showPic ->
                     if (showPic && stickyPicture != null) {
                         AsyncImage(
-                            model = stickyPicture,
+                            model = com.darkwisp.app.images.avatarModel(stickyPicture, 96),
                             contentDescription = "Profile picture",
                             contentScale = ContentScale.Crop,
                             modifier = Modifier

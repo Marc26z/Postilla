@@ -7,7 +7,15 @@ import android.app.PendingIntent
 import android.app.Service
 import android.content.Intent
 import android.graphics.Bitmap
-import android.graphics.BitmapFactory
+import com.darkwisp.app.images.hasCredentials
+import coil3.BitmapImage
+import coil3.SingletonImageLoader
+import coil3.network.NetworkHeaders
+import coil3.network.httpHeaders
+import coil3.request.ImageRequest
+import coil3.request.allowHardware
+import coil3.request.maxBitmapSize
+import coil3.size.Size
 import android.content.pm.ServiceInfo
 import android.os.Build
 import android.os.Handler
@@ -54,7 +62,6 @@ import okhttp3.WebSocket
 import okhttp3.WebSocketListener
 import org.json.JSONArray
 import org.json.JSONObject
-import java.io.ByteArrayOutputStream
 import java.util.LinkedHashMap
 import java.util.LinkedHashSet
 import java.util.concurrent.TimeUnit
@@ -130,9 +137,6 @@ class PostillaNotificationService : Service() {
     )
 
     private val notificationProfiles = LruCache<String, NotificationProfile>(MAX_PROFILE_CACHE_ENTRIES)
-    private val avatarBitmaps = object : LruCache<String, Bitmap>(MAX_AVATAR_CACHE_BYTES) {
-        override fun sizeOf(key: String, value: Bitmap): Int = value.byteCount
-    }
     private val profileLookups = LinkedHashMap<String, PendingProfileLookup>()
     private val profileLookupTimeouts = mutableMapOf<String, Runnable>()
     private val avatarLoads = mutableSetOf<String>()
@@ -1092,7 +1096,8 @@ class PostillaNotificationService : Service() {
         payload: NotificationPayload,
         profile: NotificationProfile?,
         isUpdate: Boolean,
-        allowAvatarFetch: Boolean = true
+        allowAvatarFetch: Boolean = true,
+        avatar: Bitmap? = null
     ) {
         val manager = getSystemService(NotificationManager::class.java) ?: return
         val actorName = profile?.displayName
@@ -1106,7 +1111,6 @@ class PostillaNotificationService : Service() {
         val bigText = listOfNotNull(action, zapAmount, payload.preview)
             .joinToString("\n")
         val pendingIntent = buildNotificationPendingIntent(payload)
-        val avatar = profile?.pictureUrl?.let(avatarBitmaps::get)
 
         val publicVersion = NotificationCompat.Builder(this, MESSAGE_CHANNEL_ID)
             .setSmallIcon(R.drawable.ic_stat_postilla)
@@ -1230,64 +1234,23 @@ class PostillaNotificationService : Service() {
             avatarLoads.remove(pictureUrl)
             val waiting = pendingAvatarNotifications.remove(pictureUrl).orEmpty()
             if (bitmap != null) {
-                avatarBitmaps.put(pictureUrl, bitmap)
                 waiting.forEach {
-                    postNativeNotification(it.payload, it.profile, isUpdate = true, allowAvatarFetch = false)
+                    postNativeNotification(it.payload, it.profile, isUpdate = true, allowAvatarFetch = false, avatar = bitmap)
                 }
             }
         }
     }
 
-    private suspend fun downloadAvatarBitmap(pictureUrl: String): Bitmap? =
-        withContext(Dispatchers.IO) {
-            val uri = runCatching { Uri.parse(pictureUrl) }.getOrNull()
-                ?: return@withContext null
-            if (uri.scheme != "https" || uri.host.isNullOrBlank()) return@withContext null
-            val request = runCatching {
-                Request.Builder().url(pictureUrl).header("Accept", "image/*").build()
-            }.getOrNull() ?: return@withContext null
-
-            runCatching {
-                HttpClientFactory.getImageClient().newCall(request).execute().use responseUse@ { response ->
-                    if (!response.isSuccessful || !response.request.url.isHttps) return@responseUse null
-                    val body = response.body ?: return@responseUse null
-                    val bytes = readBoundedAvatarBytes(body) ?: return@responseUse null
-
-                    val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
-                    BitmapFactory.decodeByteArray(bytes, 0, bytes.size, bounds)
-                    if (bounds.outWidth <= 0 || bounds.outHeight <= 0 ||
-                        bounds.outWidth > MAX_AVATAR_DIMENSION ||
-                        bounds.outHeight > MAX_AVATAR_DIMENSION
-                    ) return@responseUse null
-
-                    var sampleSize = 1
-                    while (bounds.outWidth / sampleSize > AVATAR_TARGET_PIXELS ||
-                        bounds.outHeight / sampleSize > AVATAR_TARGET_PIXELS
-                    ) sampleSize *= 2
-                    val options = BitmapFactory.Options().apply {
-                        inSampleSize = sampleSize
-                        inPreferredConfig = Bitmap.Config.RGB_565
-                    }
-                    BitmapFactory.decodeByteArray(bytes, 0, bytes.size, options)
-                }
-            }.getOrNull()
-        }
-
-    private fun readBoundedAvatarBytes(body: okhttp3.ResponseBody): ByteArray? {
-        if (body.contentLength() > MAX_AVATAR_DOWNLOAD_BYTES) return null
-        val output = ByteArrayOutputStream()
-        body.byteStream().use { input ->
-            val buffer = ByteArray(8192)
-            var total = 0
-            while (true) {
-                val count = input.read(buffer)
-                if (count < 0) break
-                total += count
-                if (total > MAX_AVATAR_DOWNLOAD_BYTES) return null
-                output.write(buffer, 0, count)
-            }
-        }
-        return output.toByteArray().takeIf { it.isNotEmpty() }
+    private suspend fun downloadAvatarBitmap(pictureUrl: String): Bitmap? {
+        val url = com.darkwisp.app.images.remoteImage(pictureUrl) ?: return null
+        if (url.hasCredentials()) return null
+        val request = ImageRequest.Builder(applicationContext)
+            .data(pictureUrl).size(128).maxBitmapSize(Size(128, 128)).allowHardware(false)
+            .memoryCacheKeyExtra("avatar", "notification")
+            .httpHeaders(NetworkHeaders.Builder().add("X-Postilla-Avatar-Limit", "1").build())
+            .build()
+        val result = SingletonImageLoader.get(applicationContext).execute(request)
+        return (result.image as? BitmapImage)?.bitmap
     }
 
     private fun buildServiceNotification(): Notification {
@@ -1341,11 +1304,7 @@ class PostillaNotificationService : Service() {
         private const val TAG = "PostillaNotifService"
         private const val PROFILE_SUBSCRIPTION_PREFIX = "postilla_profile_"
         private const val MAX_PROFILE_CACHE_ENTRIES = 128
-        private const val MAX_AVATAR_CACHE_BYTES = 2 * 1024 * 1024
         private const val MAX_PARALLEL_AVATAR_DOWNLOADS = 3
-        private const val MAX_AVATAR_DOWNLOAD_BYTES = 512 * 1024
-        private const val MAX_AVATAR_DIMENSION = 4096
-        private const val AVATAR_TARGET_PIXELS = 128
         private const val MAX_AVATAR_URL_LENGTH = 2048
         private const val MAX_PROFILE_LOOKUPS = 48
         private const val PROFILE_LOOKUP_TIMEOUT_MS = 8_000L

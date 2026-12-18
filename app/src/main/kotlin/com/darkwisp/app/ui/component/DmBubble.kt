@@ -81,8 +81,7 @@ import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import android.graphics.Bitmap
-import android.graphics.BitmapFactory
-import android.util.LruCache
+import com.darkwisp.app.images.PrivateImages
 import androidx.compose.foundation.Image
 import androidx.compose.ui.graphics.asImageBitmap
 import com.darkwisp.app.R
@@ -95,9 +94,6 @@ import com.darkwisp.app.ui.component.FullScreenEncryptedImageViewer
 import com.darkwisp.app.repo.EventRepository
 import com.darkwisp.app.repo.TranslationState
 import com.darkwisp.app.repo.TranslationStatus
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.withContext
-import okhttp3.Request
 import com.darkwisp.app.ui.theme.WispThemeColors
 import java.text.SimpleDateFormat
 import java.util.Date
@@ -109,6 +105,7 @@ import kotlinx.coroutines.launch
 @Composable
 fun DmBubble(
     message: DmMessage,
+    activeAccount: String? = null,
     isSent: Boolean,
     isSelected: Boolean,
     conversationMessages: List<DmMessage>,
@@ -278,21 +275,25 @@ fun DmBubble(
                         if (message.encryptedFileMetadata != null) {
                             EncryptedMediaContent(
                                 metadata = message.encryptedFileMetadata,
-                                messageId = message.rumorId.ifEmpty { message.id },
+                                messageId = activeAccount.orEmpty() + ":" + message.rumorId.ifEmpty { message.id },
                                 tintColor = MaterialTheme.colorScheme.onSurface
                             )
                         } else {
-                            RichContent(
-                                content = displayedContent,
-                                style = MaterialTheme.typography.bodyMedium,
-                                color = MaterialTheme.colorScheme.onSurface,
-                                linkColor = MaterialTheme.colorScheme.primary,
-                                emojiMap = resolvedEmojis + message.emojiMap,
-                                eventRepo = eventRepo,
-                                onProfileClick = onProfileClick,
-                                onNoteClick = onNoteClick,
-                                noteActions = noteActions
-                            )
+                            androidx.compose.runtime.CompositionLocalProvider(
+                                com.darkwisp.app.images.LocalPrivateImages provides true
+                            ) {
+                                RichContent(
+                                    content = displayedContent,
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    color = MaterialTheme.colorScheme.onSurface,
+                                    linkColor = MaterialTheme.colorScheme.primary,
+                                    emojiMap = resolvedEmojis + message.emojiMap,
+                                    eventRepo = eventRepo,
+                                    onProfileClick = onProfileClick,
+                                    onNoteClick = onNoteClick,
+                                    noteActions = noteActions
+                                )
+                            }
                         }
                         if (translationState.status == TranslationStatus.ERROR) {
                             Text(
@@ -533,7 +534,7 @@ fun DmBubble(
                             ) {
                                 if (emojiUrl != null) {
                                     coil3.compose.AsyncImage(
-                                        model = emojiUrl,
+                                        model = com.darkwisp.app.images.privateModel(emojiUrl),
                                         contentDescription = em,
                                         modifier = Modifier.size(28.dp)
                                     )
@@ -687,7 +688,7 @@ private fun ReactionChips(
                 } else null
                 if (emojiUrl != null) {
                     coil3.compose.AsyncImage(
-                        model = emojiUrl,
+                        model = com.darkwisp.app.images.privateModel(emojiUrl),
                         contentDescription = emoji,
                         modifier = Modifier.size(18.dp)
                     )
@@ -771,7 +772,7 @@ private fun DmExpandedDetails(
                     } else null
                     if (emojiUrl != null) {
                         coil3.compose.AsyncImage(
-                            model = emojiUrl,
+                            model = com.darkwisp.app.images.privateModel(emojiUrl),
                             contentDescription = emoji,
                             modifier = Modifier.size(18.dp)
                         )
@@ -839,14 +840,6 @@ private fun formatTime(epoch: Long): String {
     return timeFormat.format(Date(epoch * 1000))
 }
 
-/** In-memory LRU cache for decrypted media bitmaps. ~32 MB max. */
-private val decryptedBitmapCache = LruCache<String, Bitmap>(32)
-
-// Per-access getter (not lazy): the factory invalidates its cached clients on a
-// Tor toggle, and a lazy here would pin the pre-toggle client forever.
-private val mediaHttpClient
-    get() = com.darkwisp.app.relay.HttpClientFactory.getDmMediaClient()
-
 @Composable
 private fun EncryptedMediaContent(
     metadata: EncryptedMedia.EncryptedFileMetadata,
@@ -856,30 +849,16 @@ private fun EncryptedMediaContent(
     val isImage = metadata.mimeType.startsWith("image/")
 
     if (isImage) {
-        var bitmap by remember(messageId) { mutableStateOf(decryptedBitmapCache.get(messageId)) }
-        var loading by remember(messageId) { mutableStateOf(bitmap == null) }
-        var error by remember(messageId) { mutableStateOf<String?>(null) }
-
-        LaunchedEffect(messageId) {
-            if (bitmap != null) return@LaunchedEffect
-            loading = true
+        var bitmap by remember(messageId, metadata) { mutableStateOf<Bitmap?>(null) }
+        var loading by remember(messageId, metadata) { mutableStateOf(true) }
+        var error by remember(messageId, metadata) { mutableStateOf<String?>(null) }
+        LaunchedEffect(messageId, metadata) {
             try {
-                val decrypted = withContext(Dispatchers.IO) {
-                    val request = Request.Builder().url(metadata.fileUrl).build()
-                    val response = mediaHttpClient.newCall(request).execute()
-                    if (!response.isSuccessful) throw Exception("HTTP ${response.code}")
-                    val encryptedBytes = response.body?.bytes() ?: throw Exception("Empty response")
-                    EncryptedMedia.decryptFile(encryptedBytes, metadata.keyHex, metadata.nonceHex)
-                }
-                val bmp = BitmapFactory.decodeByteArray(decrypted, 0, decrypted.size)
-                if (bmp != null) {
-                    decryptedBitmapCache.put(messageId, bmp)
-                    bitmap = bmp
-                } else {
-                    error = "Could not decode image"
-                }
-            } catch (e: Exception) {
-                error = e.message ?: "Decryption failed"
+                bitmap = PrivateImages.preview(metadata, 1024)
+            } catch (cancelled: kotlinx.coroutines.CancellationException) {
+                throw cancelled
+            } catch (_: Exception) {
+                error = "Unavailable"
             } finally {
                 loading = false
             }
@@ -909,7 +888,7 @@ private fun EncryptedMediaContent(
                 )
             }
             bitmap != null -> {
-                var showFullscreen by remember { mutableStateOf(false) }
+                var showFullscreen by remember(messageId, metadata) { mutableStateOf(false) }
                 
                 Box(
                     modifier = Modifier
@@ -928,7 +907,7 @@ private fun EncryptedMediaContent(
                 if (showFullscreen) {
                     FullScreenEncryptedImageViewer(
                         bitmap = bitmap!!,
-                        imageUrl = metadata.fileUrl,
+                        metadata = metadata,
                         onDismiss = { showFullscreen = false }
                     )
                 }

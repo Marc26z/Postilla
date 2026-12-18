@@ -503,7 +503,7 @@ private fun MediaCatalogCard(
                     val previewUrl = if (isVideo) media.previewUrl else media.url
                     if ((wifiConnected || manuallyLoaded) && previewUrl != null) {
                         AsyncImage(
-                            model = previewUrl,
+                            model = com.darkwisp.app.images.displayModel(previewUrl, if (isVideo) 480 else 720),
                             contentDescription = media.fileName,
                             modifier = Modifier.fillMaxSize(),
                             contentScale = androidx.compose.ui.layout.ContentScale.Crop

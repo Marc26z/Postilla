@@ -981,7 +981,7 @@ private fun StorefrontHeader(
         ) {
             if (!bannerUrl.isNullOrBlank()) {
                 AsyncImage(
-                    model = bannerUrl,
+                    model = com.darkwisp.app.images.displayModel(bannerUrl, 1080),
                     contentDescription = null,
                     contentScale = ContentScale.Crop,
                     modifier = Modifier.fillMaxSize()
@@ -2365,7 +2365,7 @@ private fun ZoomableMarketplaceImage(
     var showZoom by remember(imageUrl) { mutableStateOf(false) }
 
     AsyncImage(
-        model = imageUrl,
+        model = com.darkwisp.app.images.displayModel(imageUrl, 720),
         contentDescription = contentDescription,
         modifier = modifier.clickable { showZoom = true },
         contentScale = contentScale
@@ -2385,7 +2385,7 @@ private fun ZoomableMarketplaceImage(
                     .background(Color.Black)
             ) {
                 AsyncImage(
-                    model = imageUrl,
+                    model = com.darkwisp.app.images.displayModel(imageUrl, full = true),
                     contentDescription = contentDescription,
                     modifier = Modifier
                         .fillMaxSize()
@@ -2436,7 +2436,7 @@ private fun MarketplaceImageGallery(
     if (images.size == 1) {
         Box(Modifier.fillMaxWidth().height(280.dp), contentAlignment = Alignment.Center) {
             AsyncImage(
-                model = images.first(),
+                model = com.darkwisp.app.images.displayModel(images.first(), 720),
                 contentDescription = contentDescription,
                 modifier = Modifier.fillMaxSize().clickable { zoomedIndex = 0 },
                 contentScale = ContentScale.Fit
@@ -2446,7 +2446,7 @@ private fun MarketplaceImageGallery(
         androidx.compose.foundation.lazy.LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             items(images.size) { index ->
                 AsyncImage(
-                    model = images[index],
+                    model = com.darkwisp.app.images.displayModel(images[index], 720),
                     contentDescription = contentDescription,
                     modifier = Modifier.width(280.dp).height(280.dp)
                         .clip(RoundedCornerShape(8.dp)).clickable { zoomedIndex = index },

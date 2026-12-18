@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="image_settings">Imagens e cache</string>
+    <string name="image_storage">Cache de imagens públicas</string>
+    <string name="image_quality">Qualidade de exibição</string>
+    <string name="image_smart">Inteligente</string>
+    <string name="image_save">Economia de dados</string>
+    <string name="image_high">Alta qualidade</string>
+    <string name="image_hint">A economia desativa a carga automática de mídia no feed e o pré-carregamento. O ajuste local ainda pode exigir o primeiro download completo.</string>
+    <string name="image_limit">Limite em disco</string>
+    <string name="image_restart">Válido ao reiniciar o processo. O limite pode diminuir com pouco espaço livre.</string>
+    <string name="image_wifi">Pré-carregar apenas no Wi-Fi</string>
+    <string name="image_clear">Limpar cache de imagens públicas</string>
+    <string name="image_confirm">Apenas cópias temporárias serão apagadas. Originais, mensagens e contas serão mantidos.</string>
+    <string name="image_read_error">Falha ao ler dados de imagem</string>
+    <string name="image_diagnostics">Diagnóstico local</string>
+    <string name="image_legend">Desde o início. Avatar mostra acertos de cache sobre cargas bem-sucedidas. ⇉ conta solicitações em espera. Ø indica tempo médio. Reabra para atualizar.</string>
+</resources>
