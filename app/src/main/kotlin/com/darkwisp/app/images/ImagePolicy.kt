@@ -27,6 +27,9 @@ internal data class ImageSettings(
         minOf(limitMb * MIB, (free - 128 * MIB).coerceAtLeast(0) / 4)
 }
 
+internal fun sharedImage(url: HttpUrl, privateContext: Boolean, authorized: Boolean) =
+    !privateContext && !authorized && !url.hasCredentials()
+
 internal fun sameAvatarUpdated(old: String?, oldTime: Long, new: String?, newTime: Long): Boolean =
     new != null && new == old && newTime > oldTime
 

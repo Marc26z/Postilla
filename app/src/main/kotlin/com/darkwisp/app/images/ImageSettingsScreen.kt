@@ -52,9 +52,9 @@ internal fun ImageSettingsScreen(back: () -> Unit) {
         if (BuildConfig.BUILD_TYPE == "staging") snapshot = with(ImageTraffic) {
             val average = elapsed.get() / samples.get().coerceAtLeast(1L)
             listOf(
-                "RAM / Disk / Miss    ${ram.get()} / ${disk.get()} / ${downloads.get()}",
+                "RAM / Disk / Miss    ${ram.get()} / ${disk.get()} / ${misses.get()}",
                 "HTTP / If-* / 304    ${calls.get()} / ${conditional.get()} / ${unchanged.get()}",
-                "HTTP ↓    ${Formatter.formatShortFileSize(context, bytes.get())}",
+                "HTTP 200 ↓    ${downloads.get()} · ${Formatter.formatShortFileSize(context, bytes.get())}",
                 "Avatar    ${reused.get()} / ${avatars.get()}",
                 "∅ / Decode    ${failures.get()} / ${decodeErrors.get()}",
                 "⇉    ${flights.joined.get()}     Ø    $average ms"

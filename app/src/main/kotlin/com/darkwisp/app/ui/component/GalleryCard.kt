@@ -612,7 +612,7 @@ fun GalleryCard(
                             .clickable { fullScreenInitialPage = page }
                     ) {
                         AsyncImage(
-                            model = entry.url,
+                            model = com.darkwisp.app.images.displayModel(entry.url),
                             contentDescription = entry.alt ?: title,
                             contentScale = ContentScale.Crop,
                             placeholder = blurPainter,
@@ -884,7 +884,7 @@ fun FullScreenGalleryViewer(
                 contentAlignment = Alignment.Center
             ) {
                 AsyncImage(
-                    model = entry.url,
+                    model = com.darkwisp.app.images.displayModel(entry.url, full = true),
                     contentDescription = entry.alt ?: "Image ${currentPage + 1} of ${imageEntries.size}",
                     contentScale = ContentScale.Fit,
                     modifier = Modifier

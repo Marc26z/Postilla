@@ -57,6 +57,38 @@ class ImagePolicyTest {
         assertFalse(remoteImage("https://example.org/a?width=42")!!.hasCredentials())
     }
 
+    @Test fun neverReusePublicStorageForEitherPrivateAccountOrCredentials() {
+        val public = requireNotNull(remoteImage("https://example.org/image"))
+        assertTrue(sharedImage(public, privateContext = false, authorized = false))
+        assertFalse(sharedImage(public, privateContext = true, authorized = false))
+        assertFalse(sharedImage(public, privateContext = false, authorized = true))
+        assertFalse(sharedImage(requireNotNull(remoteImage("https://example.org/?token=test")), false, false))
+    }
+
+    @Test fun diskBudgetEvictsLeastRecentlyUsedEntry() {
+        val parent = Files.createTempDirectory("evict-test").toFile()
+        try {
+            fun open() = DiskCache.Builder().directory(parent.toOkioPath()).maxSizeBytes(8192L).build()
+            val disk = open()
+            fun write(key: String) {
+                val edit = requireNotNull(disk.openEditor(key))
+                disk.fileSystem.write(edit.metadata) { writeUtf8("public") }
+                disk.fileSystem.write(edit.data) { write(ByteArray(3500)) }
+                edit.commit()
+            }
+            write("frequent")
+            write("old")
+            requireNotNull(disk.openSnapshot("frequent")).close()
+            write("new")
+            disk.shutdown()
+            val reopened = open()
+            assertNull(reopened.openSnapshot("old"))
+            requireNotNull(reopened.openSnapshot("frequent")).close()
+            requireNotNull(reopened.openSnapshot("new")).close()
+            reopened.shutdown()
+        } finally { parent.deleteRecursively() }
+    }
+
     @Test fun refreshOnlyNewerMetadataWithSamePicture() {
         assertFalse(sameAvatarUpdated(null, 0, "a", 1))
         assertFalse(sameAvatarUpdated("a", 2, "a", 2))

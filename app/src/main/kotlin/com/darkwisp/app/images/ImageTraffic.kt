@@ -18,6 +18,7 @@ internal object ImageTraffic {
     val ram = AtomicLong()
     val disk = AtomicLong()
     val calls = AtomicLong()
+    val misses = AtomicLong()
     val downloads = AtomicLong()
     val conditional = AtomicLong()
     val unchanged = AtomicLong()

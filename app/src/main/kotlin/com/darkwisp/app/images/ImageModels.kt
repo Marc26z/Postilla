@@ -46,8 +46,9 @@ internal fun displayModel(data: Any?, edge: Int = 1080, full: Boolean = false): 
     val max = if (full) 4096 else settings.pixels(3072, edge)
     return remember(context, data, max, sensitive) {
         if (remoteImage(data) == null) return@remember null
-        ImageRequest.Builder(context).data(data).memoryCacheKey(if (sensitive) null as String? else "display:$max:$data").maxBitmapSize(Size(max, max))
+        ImageRequest.Builder(context).data(data).maxBitmapSize(Size(max, max))
             .memoryCacheKeyExtra("ceiling", max.toString()).apply {
+                if (!sensitive) memoryCacheKey("display:$max:$data")
                 if (sensitive) {
                     diskCachePolicy(CachePolicy.DISABLED)
                     memoryCachePolicy(CachePolicy.DISABLED)

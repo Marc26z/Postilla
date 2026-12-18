@@ -152,8 +152,8 @@ internal object PublicImages : Interceptor, CacheStrategy {
         val url = request.data.toString()
         if (!url.startsWith("https:", true)) return chain.proceed()
         val parsed = remoteImage(url) ?: return ErrorResult(null, request, IOException("Invalid image URL"))
-        if (parsed.hasCredentials() || request.httpHeaders["Authorization"] != null ||
-            request.httpHeaders["Cookie"] != null || request.diskCachePolicy == CachePolicy.DISABLED) {
+        if (!sharedImage(parsed, request.diskCachePolicy == CachePolicy.DISABLED,
+                request.httpHeaders["Authorization"] != null || request.httpHeaders["Cookie"] != null)) {
             return chain.withRequest(request.newBuilder().diskCachePolicy(CachePolicy.DISABLED)
                 .memoryCachePolicy(CachePolicy.DISABLED).build()).proceed()
         }
@@ -164,7 +164,10 @@ internal object PublicImages : Interceptor, CacheStrategy {
                 if ((leases[url]?.until ?: 0L) <= System.currentTimeMillis()) leases.remove(url)
                 leases[url]?.generation ?: serial.incrementAndGet()
             }
-            val next = request.newBuilder().memoryCacheKeyExtra("generation", generation.toString()).build()
+            val prefetch = request.memoryCacheKeyExtras.containsKey("prefetch")
+            val next = request.newBuilder()
+                .memoryCacheKeyExtra("prefetch", null)
+                .memoryCacheKeyExtra("generation", generation.toString()).build()
             val work = chain.withRequest(next)
             var result = work.proceed()
             val failure = (result as? ErrorResult)?.throwable
@@ -190,10 +193,11 @@ internal object PublicImages : Interceptor, CacheStrategy {
                 success.memoryCacheKey?.let { SingletonImageLoader.get(request.context).memoryCache?.remove(it) }
             }
             if (ImageTraffic.preview) with(ImageTraffic) {
+                if (source == DataSource.NETWORK) misses.incrementAndGet()
                 if (source == DataSource.MEMORY_CACHE) ram.incrementAndGet()
                 if (source == DataSource.DISK) disk.incrementAndGet()
                 if (result is ErrorResult) failures.incrementAndGet()
-                if (request.memoryCacheKeyExtras.containsKey("avatar") && !request.memoryCacheKeyExtras.containsKey("prefetch") && success != null) {
+                if (request.memoryCacheKeyExtras.containsKey("avatar") && !prefetch && success != null) {
                     avatars.incrementAndGet()
                     if (source == DataSource.MEMORY_CACHE || source == DataSource.DISK) reused.incrementAndGet()
                 }
@@ -217,7 +221,9 @@ internal object PublicImages : Interceptor, CacheStrategy {
                     (wifi && cm.isActiveNetworkMetered))) break
                 if (remoteImage(url)?.hasCredentials() != false) continue
                 SingletonImageLoader.get(context).execute(ImageRequest.Builder(context).data(url)
-                    .size(128).memoryCacheKey("avatar:$url:128:${avatarVersions.value[url] ?: 0}").memoryCacheKeyExtra("avatar", "128").memoryCacheKeyExtra("prefetch", "true").build())
+                    .size(128).memoryCacheKey("avatar:$url:128:${avatarVersions.value[url] ?: 0}").memoryCacheKeyExtra("avatar", "128")
+                    .memoryCacheKeyExtra("revision", avatarVersions.value[url]?.toString())
+                    .memoryCacheKeyExtra("prefetch", "true").build())
             }
         }
     }

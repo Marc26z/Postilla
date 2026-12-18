@@ -330,7 +330,7 @@ fun ArticleScreen(
                         Column(modifier = Modifier.padding(horizontal = 16.dp)) {
                             if (coverImage != null) {
                                 AsyncImage(
-                                    model = coverImage,
+                                    model = com.darkwisp.app.images.displayModel(coverImage),
                                     contentDescription = title,
                                     contentScale = ContentScale.FillWidth,
                                     modifier = Modifier
@@ -477,7 +477,7 @@ fun ArticleScreen(
                                 Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) {
                                     curation.image?.let { image ->
                                         AsyncImage(
-                                            model = image,
+                                            model = com.darkwisp.app.images.displayModel(image),
                                             contentDescription = curation.title,
                                             contentScale = ContentScale.Crop,
                                             modifier = Modifier.fillMaxWidth().height(180.dp).clip(RoundedCornerShape(12.dp))
@@ -540,7 +540,7 @@ fun ArticleScreen(
                                 ) {
                                     emojiPack.emojis.forEach { emoji ->
                                         AsyncImage(
-                                            model = emoji.url,
+                                            model = com.darkwisp.app.images.displayModel(emoji.url),
                                             contentDescription = emoji.shortcode,
                                             modifier = Modifier.size(40.dp)
                                         )
@@ -823,7 +823,7 @@ private fun ArticleParagraph(block: MdBlock.Paragraph, emojiMap: Map<String, Str
 private fun ArticleImage(block: MdBlock.Image) {
     Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 6.dp)) {
         AsyncImage(
-            model = block.url,
+            model = com.darkwisp.app.images.displayModel(block.url),
             contentDescription = block.alt,
             contentScale = ContentScale.FillWidth,
             modifier = Modifier
@@ -943,7 +943,7 @@ private fun formatInlineWithEmoji(
                 )
             ) {
                 AsyncImage(
-                    model = emoji.url,
+                    model = com.darkwisp.app.images.displayModel(emoji.url),
                     contentDescription = emoji.shortcode,
                     modifier = Modifier.fillMaxSize()
                 )
